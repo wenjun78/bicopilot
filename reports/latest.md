@@ -1,4 +1,4 @@
-# Sales briefing - 2026-11-09
+# Sales briefing - 2026-11-16
 
 Compiled by reporting-agent from `bi-copilot` v0.1.0 over A2A.
 

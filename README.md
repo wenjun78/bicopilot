@@ -60,7 +60,10 @@ path, not measured LLM accuracy, and nothing here is a claim of business impact.
 | Fast path | `agents/planner.py`, `agents/sql_agent.py` | A question the layer fully explains skips the model for routing, planning, exploration, SQL and rerank; the model interprets and criticises only: two model calls instead of six or seven. One live trace took 14.3 s, before the last two calls were removed, against 30-40 s for the full path; not re-measured since |
 | UI | `web/` | React + Vite + Recharts, designed for external users: Chat (statement, method, chart, table, SQL, trace, downloads, open-in-console, paste/drop attachments), SQL console (aligned schema browser, history, explain, downloads), Data dictionary (join map, profiles, data-quality notes, search), analyst/viewer switch, light and dark, phone to desktop |
 | Eval | `eval/` | 60 questions with hand-written gold SQL over the real data; execution accuracy by tag -> `eval/report.md` |
-| Tests | `tests/` | 67 tests: resolver, compiler, guard, tools, rerankers, Milvus store, cache, limits, fallback, console, masking, exports, attachments, admin analytics, graph, API, A2A. CI runs SQLite + Milvus Lite and Postgres + pgvector + Redis |
+| LLM eval | `eval/llm_eval.py`, `evaluation.py` | The same questions through the real model: execution accuracy plus answer correctness, faithfulness and relevancy judged with DeepEval, with latency, tokens and cost -> `eval/llm_report.md`. Needs a key; no figures published yet |
+| Usage, latency, cost | `usage.py`, `perf.py` | Every question records its model calls, tokens and (once a price is set) cost. `python -m bicopilot.perf` and `/admin/api/performance` report p50/p95 latency, tokens and cost per question by answer path |
+| Tracing | `tracing.py` | Optional Langfuse: one trace per question, agent steps as spans, model calls as generations. Off unless the keys are set |
+| Tests | `tests/` | 92 tests: resolver, compiler, guard, tools, rerankers, Milvus store, cache, limits, fallback, console, masking, exports, attachments, admin analytics, graph, API, A2A, usage, latency report, tracing, evaluation. CI runs SQLite + Milvus Lite, Postgres + pgvector + Redis, and the DeepEval and Langfuse adapters |
 
 ![SQL console with schema browser](docs/console.png)
 
@@ -89,9 +92,44 @@ Postgres + pgvector + Redis: `docker compose up --build`, or set `DATABASE_URL`,
 ```bash
 make test        # pytest
 make eval        # eval/run.py --min 0.8 -> eval/report.md
+make llm-eval    # eval/llm_eval.py: the model path, judged -> eval/llm_report.md (needs a key)
+make perf        # latency percentiles, tokens and cost over the recorded questions
 make report      # agents/reporting_agent.py over A2A -> report.md
 python eval/export_demo.py   # pre-compute the static demo bundle (web/public/demo/results.json)
 ```
+
+## Evaluate, trace and measure the model path
+
+`make eval` proves the compiler. The three tools below measure the model path. None of them has published
+figures yet: the first run with a key writes them, and until then this repository claims none.
+
+**Judged evaluation.** `eval/llm_eval.py` sends the 60 questions through the configured model, compares each
+result set with the gold SQL, and has a judge model score the answer text with
+[DeepEval](https://github.com/confident-ai/deepeval): answer correctness against the gold rows (G-Eval),
+faithfulness to the rows the copilot returned, and answer relevancy.
+
+```bash
+pip install -e ".[eval]"
+LLM_PROVIDER=openai LLM_API_KEY=... python eval/llm_eval.py --limit 10    # a first, cheap pass
+LLM_PROVIDER=openai LLM_API_KEY=... python eval/llm_eval.py               # all 60: several hundred model calls
+```
+
+The judge runs on the same endpoint and key; `EVAL_JUDGE_MODEL` picks another model. The report says which
+model, which judge and when. The **LLM evaluation** workflow (Actions tab, started by hand) runs the same thing
+with the `LLM_API_KEY` repository secret and puts the report in the run summary.
+
+**Latency, tokens and cost.** Every question records its model calls and tokens: `usage` in the `/chat`
+response, columns in `copilot_runs`. Set `LLM_PRICE_INPUT_PER_MTOK` and `LLM_PRICE_OUTPUT_PER_MTOK` (USD per
+million tokens) to get the cost too. `python -m bicopilot.perf --days 30` prints p50/p95 latency, tokens and cost
+per question for each answer path (full agent path, fast path, deterministic compiler), `/admin/api/performance`
+serves the same figures, and the evaluation report includes them for its own run. Cache hits are counted and
+left out of the latency figures.
+
+**Tracing.** `pip install -e ".[trace]"` and set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` to send one
+[Langfuse](https://langfuse.com) trace per question: the agent steps as spans, each model call as a generation
+with its prompt, output, tokens and latency. It is off by default, and `/healthz` shows `"tracing": "langfuse"`
+when it is on. A trace carries the question, the prompts (with the result rows the analyst agent sees) and the
+answer, so point it only at data you may send to Langfuse.
 
 ## How a question flows
 
@@ -154,7 +192,8 @@ critic's verdict.
   rows are post-filtered after, and the prompts tell the agents not to describe them. The console and the chat
   share all three.
 - **The deterministic path is the test oracle.** 60 questions have hand-written gold SQL; the eval compares
-  *result sets*. The repository reports 100% deterministic execution accuracy on its 50 gold-SQL cases; real-model accuracy needs its own evaluation.
+  *result sets*. The repository reports 100% deterministic execution accuracy on its 50 gold-SQL cases; real-model
+  accuracy is a separate run (`eval/llm_eval.py`) with no published figure yet.
 - **A2A as a first-class surface.** `reporting_agent.py` has no database access; it only has the Agent Card.
 
 ## Deploy
@@ -186,11 +225,12 @@ semantic/        metrics.yaml (the contract), glossary.md (RAG chunks), dictiona
 data/            schema.sql, build_olist.py, raw/olist.zip (source, CC BY-NC-SA 4.0), csv/ (built)
 src/bicopilot/   config, db (versioned warehouse, COPY loads), semantic (resolver, compiler, method detail),
                  dictionary, retrieval, rerank, tools, cache, limits, access, export, attachments, sqlguard, llm,
-                 prompts, service, api, a2a, analytics
+                 prompts, service, api, a2a, analytics, usage (tokens, cost), perf (latency report),
+                 tracing (Langfuse), evaluation (result comparison, DeepEval scoring, report)
 src/bicopilot/agents/  state, planner, sql_agent, analyst, graph (supervisor)
 agents/          reporting_agent.py (second agent, talks A2A)
-eval/            questions.jsonl, run.py, export_demo.py, report.md
-tests/           67 tests
+eval/            questions.jsonl, run.py (deterministic gate), llm_eval.py (model path, judged), export_demo.py
+tests/           92 tests
 web/             React UI (Vite): App, ResultView, MethodPanel, SqlConsole, DictionaryView, SchemaMap, ExportMenu.
                  web/dist is served by the API at /
 admin/           Authenticated analytics dashboard UI (HTML, CSS, JavaScript)

@@ -8,6 +8,7 @@ build/
 data/csv/
 data/warehouse.db*
 eval/report.md
+eval/llm_report.json
 report.md
 !reports/
 web/node_modules/

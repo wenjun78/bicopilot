@@ -30,7 +30,9 @@ dev = ["pytest>=8", "ruff>=0.5"]
 milvus = ["pymilvus[milvus_lite]>=2.4,<3"]
 rerank = ["flashrank>=0.2,<1"]
 redis = ["redis>=5,<7"]
-all = ["pymilvus[milvus_lite]>=2.4,<3", "flashrank>=0.2,<1", "redis>=5,<7"]
+trace = ["langfuse>=5,<6"]  # optional Langfuse tracing (src/bicopilot/tracing.py)
+eval = ["deepeval>=4,<5"]  # judged answer quality for the model path (eval/llm_eval.py)
+all = ["pymilvus[milvus_lite]>=2.4,<3", "flashrank>=0.2,<1", "redis>=5,<7", "langfuse>=5,<6"]
 
 [build-system]
 requires = ["setuptools>=68"]

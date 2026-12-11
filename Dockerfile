@@ -12,7 +12,8 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 HOST=0.0.0.0
 WORKDIR /srv
 COPY pyproject.toml ./
 COPY src ./src
-RUN pip install --no-cache-dir .
+# The `trace` extra ships Langfuse so the deployed service can trace; it stays idle unless the keys are set.
+RUN pip install --no-cache-dir ".[trace]"
 COPY admin ./admin
 COPY semantic ./semantic
 COPY data/schema.sql data/build_olist.py ./data/

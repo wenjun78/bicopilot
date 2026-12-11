@@ -9,6 +9,7 @@ import re
 import threading
 import time
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
@@ -17,6 +18,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import perf
 from .a2a import agent_card, extract_text, jsonrpc_error, task_from_result
 from .analytics import SiteAnalytics
 from .attachments import extract
@@ -106,6 +108,8 @@ def create_app(settings: Settings | None = None, copilot: Copilot | None = None)
 
             threading.Thread(target=boot, name="bootstrap", daemon=True).start()
         yield
+        if app.state.copilot is not None:
+            app.state.copilot.tracer.flush()  # traces still buffered when the server stops
 
     def copilot_of(request: Request) -> Copilot:
         c = request.app.state.copilot
@@ -191,6 +195,16 @@ def create_app(settings: Settings | None = None, copilot: Copilot | None = None)
         copilot_of(request)  # 503 while starting
         return request.app.state.analytics.summary(days)
 
+    @app.get("/admin/api/performance")
+    def admin_performance(request: Request, days: int = 30):
+        """Latency percentiles, tokens and cost per question over the recorded runs, by answer path."""
+        require_admin(request)
+        if days not in (7, 30, 90):
+            raise HTTPException(422, "days must be 7, 30, or 90")
+        c = copilot_of(request)
+        since = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=days)
+        return {"days": days, **perf.summarise(perf.load_runs(c.engine, since))}
+
     @app.api_route("/healthz", methods=["GET", "HEAD"])  # uptime monitors probe with HEAD
     def healthz(request: Request):
         if request.app.state.copilot is None:
@@ -211,6 +225,7 @@ def create_app(settings: Settings | None = None, copilot: Copilot | None = None)
             "reranker": c.retriever.reranker.name,
             "cache": c.cache.name,
             "dialect": c.engine.dialect.name,
+            "tracing": c.tracer.name,
         }
 
     @app.post("/chat")

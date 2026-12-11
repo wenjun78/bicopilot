@@ -15,6 +15,7 @@ from sqlalchemy import (
     Boolean,
     Column,
     DateTime,
+    Float,
     Integer,
     MetaData,
     String,
@@ -40,6 +41,8 @@ from .rerank import make_reranker
 from .retrieval import Retriever
 from .semantic import Plan, SemanticLayer
 from .sqlguard import ALLOWED_TABLES, guard
+from .tracing import make_tracer
+from .usage import Usage, track
 
 log = logging.getLogger("bicopilot")
 metadata = MetaData()
@@ -62,6 +65,12 @@ runs = Table(
     Column("plan", JSON),
     Column("trace", JSON),
     Column("answer", Text),
+    # Model usage of the run (see usage.py). cost_usd stays NULL until a price per million tokens is configured.
+    Column("model_calls", Integer),
+    Column("input_tokens", Integer),
+    Column("output_tokens", Integer),
+    Column("cost_usd", Float),
+    Column("trace_id", String(64)),  # the Langfuse trace of this run, when tracing is on
 )
 
 
@@ -121,6 +130,7 @@ class Copilot:
             self.fallback_graph = build_graph(fallback_rt)
         self.as_of = self.settings.as_of_date or self.semantic.as_of_default or max_order_date(self.engine)
         self.cache = make_cache(self.settings.cache_url, self.settings.cache_ttl_s)
+        self.tracer = make_tracer(self.settings)
 
     def _load_dictionary(self) -> dict[str, Any]:
         """Column profiles cost a few hundred queries; on a remote warehouse that is a minute of startup,
@@ -153,6 +163,9 @@ class Copilot:
         detail["sql"] = final.get("sql")
         return detail
 
+    def _usage(self, used: Usage) -> dict[str, Any]:
+        return used.as_dict(self.settings.llm_price_input_per_mtok, self.settings.llm_price_output_per_mtok)
+
     def policy(self, role: str) -> Policy:
         role = role if role in ROLES else "analyst"
         return Policy(role=role, masked=self.masked_columns if role == "viewer" else set())
@@ -184,6 +197,8 @@ class Copilot:
                 "id": str(uuid.uuid4()),
                 "cached": True,
                 "total_ms": int((time.perf_counter() - started) * 1000),
+                "usage": self._usage(Usage()),  # a cache hit calls no model
+                "trace_id": None,
             }
             self._record(cached, session_id)
             return cached
@@ -197,20 +212,25 @@ class Copilot:
             "role": policy.role,
         }
         llm_name, fallback_error = self.llm.name, ""
-        try:
-            final = self.graph.invoke(state, config={"recursion_limit": 40})
-        except Exception as exc:
-            if self.fallback_graph is None:
-                raise
-            log.exception("model path failed; answering with the deterministic path")
-            fallback_error = f"{type(exc).__name__}: {str(exc)[:200]}"
-            final = self.fallback_graph.invoke(dict(state), config={"recursion_limit": 40})
-            llm_name = "fake (fallback)"
-            if final.get("status") == "answered":
-                final["answer"] = (
-                    final.get("answer", "")
-                    + "\n\nNote: the language model was unavailable for this question, so the deterministic compiler answered it."
-                )
+        run_config = {
+            "recursion_limit": 40,
+            **self.tracer.run_config(session_id=session_id, tags=[f"role:{policy.role}", f"llm:{self.llm.name}"]),
+        }
+        with track() as used:  # tokens spent before a failure still count
+            try:
+                final = self.graph.invoke(state, config=run_config)
+            except Exception as exc:
+                if self.fallback_graph is None:
+                    raise
+                log.exception("model path failed; answering with the deterministic path")
+                fallback_error = f"{type(exc).__name__}: {str(exc)[:200]}"
+                final = self.fallback_graph.invoke(dict(state), config=run_config)
+                llm_name = "fake (fallback)"
+                if final.get("status") == "answered":
+                    final["answer"] = (
+                        final.get("answer", "")
+                        + "\n\nNote: the language model was unavailable for this question, so the deterministic compiler answered it."
+                    )
         masked_cols: list[str] = []
         if policy.active and final.get("columns"):
             final["rows"], masked_cols = post_filter(
@@ -252,6 +272,8 @@ class Copilot:
             "llm": llm_name,
             "fallback_error": fallback_error,
             "cached": False,
+            "usage": self._usage(used),
+            "trace_id": self.tracer.trace_id(run_config),
         }
         self._record(result, session_id)
         if policy.role == "viewer":
@@ -308,6 +330,7 @@ class Copilot:
         return {"analysis": out.get("analysis"), "critic": out.get("critic")}
 
     def _record(self, result: dict[str, Any], session_id: str) -> None:
+        usage = result.get("usage") or {}
         try:
             with self.engine.begin() as conn:
                 conn.execute(
@@ -328,6 +351,11 @@ class Copilot:
                         plan=json.loads(json.dumps(result["plan"], default=str)) if result["plan"] else None,
                         trace=json.loads(json.dumps(result["trace"], default=str)),
                         answer=result["answer"],
+                        model_calls=usage.get("model_calls"),
+                        input_tokens=usage.get("input_tokens"),
+                        output_tokens=usage.get("output_tokens"),
+                        cost_usd=usage.get("cost_usd"),
+                        trace_id=result.get("trace_id"),
                     )
                 )
         except Exception:  # logging must never break an answer

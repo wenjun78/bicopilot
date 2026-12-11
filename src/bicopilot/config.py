@@ -54,6 +54,22 @@ class Settings(BaseSettings):
     llm_reasoning_effort: str = "low"  # sent when non-empty and the model accepts it
     llm_timeout_s: float = 60.0
     llm_fallback_to_fake: bool = True  # if the model path raises, answer with the deterministic path and say so
+    # What a million tokens cost on `llm_model`, in USD. 0 = not configured: token counts are still recorded
+    # per question and the cost stays empty. Prices change, so they live in the environment, not in the code.
+    llm_price_input_per_mtok: float = 0.0
+    llm_price_output_per_mtok: float = 0.0
+
+    # Tracing (optional). With both keys set and the `trace` extra installed, Langfuse receives one trace per
+    # question: every agent step and model call with its tokens. Empty = no tracing, no import, no network.
+    langfuse_public_key: str = ""
+    langfuse_secret_key: str = ""
+    langfuse_base_url: str = (
+        ""  # empty = the SDK's default (Langfuse Cloud, EU); set for another region or self-hosting
+    )
+    langfuse_environment: str = ""  # e.g. "production", "eval"; empty = the SDK's default
+
+    # Model that scores answers in eval/llm_eval.py. Empty = the agents' own model on the same endpoint.
+    eval_judge_model: str = ""
 
     semantic_dir: Path = ROOT / "semantic"
     as_of_date: str = ""  # YYYY-MM-DD; empty = max order_date in the warehouse

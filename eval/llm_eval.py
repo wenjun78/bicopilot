@@ -1,0 +1,144 @@
+"""Model-path evaluation: execution accuracy, judged answer quality, latency, tokens and cost.
+
+Runs the questions in eval/questions.jsonl through the configured model (not the deterministic compiler),
+compares each result with the gold SQL, and has a judge model score the answers with DeepEval: answer
+correctness against the gold rows, faithfulness to the rows the copilot returned, and answer relevancy.
+Writes eval/llm_report.md and eval/llm_report.json.
+
+    pip install -e ".[eval]"
+    LLM_PROVIDER=openai LLM_API_KEY=... python eval/llm_eval.py --limit 10      # a first, cheap pass
+    LLM_PROVIDER=openai LLM_API_KEY=... python eval/llm_eval.py                 # all 60 questions
+    python eval/llm_eval.py --allow-fake --no-judge                             # smoke-test the harness, no key
+
+A full run makes several hundred model calls: the agents' own, plus about three per metric per answer for the
+judge. Set LLM_PRICE_INPUT_PER_MTOK and LLM_PRICE_OUTPUT_PER_MTOK to get the cost per question in the report.
+Exit code 1 if execution accuracy is below --min-exec or a metric's mean score is below --min-score;
+2 if the run cannot start (no model, or DeepEval missing).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+from urllib.parse import urlparse
+
+from bicopilot.config import Settings
+from bicopilot.evaluation import (
+    METRICS,
+    Case,
+    DeepEvalScorer,
+    Scorer,
+    make_judge,
+    render_report,
+    run,
+    summarise,
+    to_json,
+)
+from bicopilot.service import Copilot
+
+HERE = Path(__file__).resolve().parent
+
+
+def show(case: Case) -> None:
+    ok = case.exec_ok if case.exec_ok is not None else case.status_ok
+    scores = " ".join(f"{name}={'error' if s.score is None else f'{s.score:.2f}'}" for name, s in case.scores.items())
+    detail = f"  - {case.detail}" if case.detail else ""
+    print(
+        f"[{'PASS' if ok else 'FAIL'}] #{case.id:02d} {case.question}  "
+        f"({case.status}, {case.total_ms}ms){'  ' + scores if scores else ''}{detail}",
+        flush=True,
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(
+        description="Evaluate the model path: execution accuracy, judged answers, latency, cost."
+    )
+    ap.add_argument("--limit", type=int, help="only the first N questions")
+    ap.add_argument("--only", type=int, nargs="*", help="question ids to run")
+    ap.add_argument("--metrics", nargs="*", default=list(METRICS), choices=METRICS, help="judged metrics to score")
+    ap.add_argument("--threshold", type=float, default=0.7, help="score at which an answer passes a metric")
+    ap.add_argument(
+        "--judge-model", default="", help="model that scores the answers (default: EVAL_JUDGE_MODEL, else LLM_MODEL)"
+    )
+    ap.add_argument("--no-judge", action="store_true", help="skip the judge: execution accuracy, latency and cost only")
+    ap.add_argument("--allow-fake", action="store_true", help="run on the deterministic compiler (harness smoke test)")
+    ap.add_argument("--min-exec", type=float, default=0.0, help="fail if execution accuracy is below this")
+    ap.add_argument("--min-score", type=float, default=0.0, help="fail if any metric's mean score is below this")
+    ap.add_argument("--out", type=Path, default=HERE / "llm_report.md", help="Markdown report (JSON goes beside it)")
+    args = ap.parse_args(argv)
+
+    settings = Settings()
+    copilot = Copilot(settings)
+    on_model = copilot.llm.name != "fake"
+    if not on_model and not args.allow_fake:
+        print(
+            "No model configured: set LLM_PROVIDER=openai and LLM_API_KEY, "
+            "or pass --allow-fake --no-judge to smoke-test the harness.",
+            file=sys.stderr,
+        )
+        return 2
+
+    scorer, judge_label = Scorer(), "none (--no-judge)"
+    if not args.no_judge:
+        if not on_model:
+            print("The judge needs a model too: add --no-judge when running with --allow-fake.", file=sys.stderr)
+            return 2
+        try:
+            import deepeval
+
+            judge = make_judge(settings, args.judge_model)
+        except ImportError:
+            print('DeepEval is not installed: pip install -e ".[eval]" (or pass --no-judge).', file=sys.stderr)
+            return 2
+        scorer = DeepEvalScorer(judge, args.metrics, args.threshold)
+        judge_label = f"`{judge.get_model_name()}` via DeepEval {deepeval.__version__}"
+
+    items = [
+        json.loads(line) for line in (HERE / "questions.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
+    if args.only:
+        items = [i for i in items if i["id"] in args.only]
+    if args.limit:
+        items = items[: args.limit]
+
+    started = datetime.now(UTC)
+    session = f"llm-eval-{started:%Y%m%d-%H%M}"
+    cases = run(copilot, items, scorer, session_id=session, on_case=show)
+    copilot.tracer.flush()
+    summary = summarise(cases, scorer)
+
+    endpoint = urlparse(settings.llm_base_url).netloc if settings.llm_base_url else "api.openai.com"
+    meta = {
+        "Date": f"{started:%Y-%m-%d %H:%M} UTC",
+        "Model": f"`{settings.llm_model}` on {endpoint}"
+        if on_model
+        else "`fake`: the deterministic compiler, not a model result",
+        "Judge": judge_label,
+        "Warehouse": f"`{copilot.engine.dialect.name}`, vector backend `{copilot.retriever.backend}`, as-of {copilot.as_of}",
+        "Tracing": f"{copilot.tracer.name}, session `{session}`" if copilot.tracer.name != "none" else "off",
+    }
+    args.out.write_text(render_report(cases, summary, meta), encoding="utf-8")
+    args.out.with_suffix(".json").write_text(
+        json.dumps(to_json(cases, summary, meta), indent=2, default=str) + "\n", encoding="utf-8"
+    )
+
+    accuracy = summary["execution_accuracy"]
+    overall = summary["performance"]["overall"]
+    means = {name: m["mean"] for name, m in summary["metrics"].items()}
+    line = f"\nexecution accuracy {'n/a' if accuracy is None else f'{accuracy:.1%}'} on {summary['with_gold']}"
+    line += "".join(f" | {name} {'n/a' if mean is None else f'{mean:.2f}'}" for name, mean in means.items())
+    if overall["p50_ms"] is not None:
+        line += f" | p50 {overall['p50_ms'] / 1000:.1f}s p95 {overall['p95_ms'] / 1000:.1f}s"
+    print(f"{line} | report -> {args.out}")
+
+    failed = accuracy is not None and accuracy < args.min_exec
+    failed = failed or any(mean is not None and mean < args.min_score for mean in means.values())
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

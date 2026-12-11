@@ -63,6 +63,26 @@ jobs:
           TEST_CACHE_URL: redis://localhost:6379/0
         run: pytest -q
 
+  adapters:
+    # The optional extras: DeepEval (judged evaluation) and Langfuse (tracing). A stand-in judge and a
+    # disabled exporter keep this job free of keys and network calls; it proves the adapters still drive
+    # the installed library versions.
+    runs-on: ubuntu-latest
+    env:
+      DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev,eval,trace]"
+      - run: python data/build_olist.py
+      - name: Evaluation, tracing, usage and latency-report tests with DeepEval and Langfuse installed
+        run: pytest -q tests/test_evaluation.py tests/test_tracing.py tests/test_usage.py tests/test_perf.py
+      - name: Evaluation harness smoke run on the deterministic path
+        run: python eval/llm_eval.py --allow-fake --no-judge --limit 10 --out /tmp/llm_report.md
+
   web:
     runs-on: ubuntu-latest
     steps:

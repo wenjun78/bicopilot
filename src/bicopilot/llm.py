@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from .config import Settings
 from .semantic import Plan, SemanticLayer
+from .usage import record
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -77,27 +78,34 @@ class LLM:
         raise NotImplementedError
 
 
+def chat_client_kwargs(settings: Settings, model: str | None = None) -> dict[str, Any]:
+    """Arguments for a ChatOpenAI client on the configured endpoint. The agents and the evaluation judge
+    build their clients from the same settings, so a judge run needs no second set of credentials."""
+    # Chat Completions, not the Responses API: every OpenAI-compatible endpoint (Groq, vLLM, Azure, ...) speaks it,
+    # and ask_wj runs gpt-5.6-sol on it in production.
+    kwargs: dict[str, Any] = {
+        "model": model or settings.llm_model,
+        "api_key": settings.llm_api_key,
+        "max_retries": 2,
+        "use_responses_api": False,
+        "timeout": settings.llm_timeout_s,
+    }
+    if settings.llm_temperature is not None:
+        kwargs["temperature"] = settings.llm_temperature
+    if settings.llm_reasoning_effort.strip():
+        kwargs["reasoning_effort"] = settings.llm_reasoning_effort.strip()
+    if settings.llm_base_url:
+        kwargs["base_url"] = settings.llm_base_url
+    return kwargs
+
+
 class OpenAILLM(LLM):
     name = "openai"
 
     def __init__(self, settings: Settings):
         from langchain_openai import ChatOpenAI
 
-        # Chat Completions, not the Responses API: every OpenAI-compatible endpoint (Groq, vLLM, Azure, ...) speaks it,
-        # and ask_wj runs gpt-5.6-sol on it in production.
-        kwargs: dict[str, Any] = {
-            "model": settings.llm_model,
-            "api_key": settings.llm_api_key,
-            "max_retries": 2,
-            "use_responses_api": False,
-            "timeout": settings.llm_timeout_s,
-        }
-        if settings.llm_temperature is not None:
-            kwargs["temperature"] = settings.llm_temperature
-        if settings.llm_reasoning_effort.strip():
-            kwargs["reasoning_effort"] = settings.llm_reasoning_effort.strip()
-        if settings.llm_base_url:
-            kwargs["base_url"] = settings.llm_base_url
+        kwargs = chat_client_kwargs(settings)
         self.client = ChatOpenAI(**kwargs)
         # Chat Completions rejects function tools together with reasoning_effort on the gpt-5.x models
         # ("use /v1/responses or set reasoning_effort to 'none'"), so the ReAct tool loop gets its own client.
@@ -110,6 +118,7 @@ class OpenAILLM(LLM):
         runnable = self.client.with_structured_output(schema, include_raw=True)
         out = runnable.invoke([("system", system), ("user", user)])
         raw = out.get("raw")
+        record(raw)
         usage = getattr(raw, "usage_metadata", None) or {}
         self.last_usage = {"input": usage.get("input_tokens", 0), "output": usage.get("output_tokens", 0)}
         parsed = out.get("parsed")
@@ -128,6 +137,7 @@ class OpenAILLM(LLM):
         steps: list[ToolStep] = []
         for _ in range(max_steps):
             ai = model.invoke(messages)
+            record(ai)
             messages.append(ai)
             calls = getattr(ai, "tool_calls", None) or []
             if not calls:
@@ -138,6 +148,7 @@ class OpenAILLM(LLM):
                 steps.append(ToolStep(call["name"], dict(call["args"]), str(observation)))
                 messages.append(ToolMessage(content=str(observation), tool_call_id=call["id"]))
         final = self.client.invoke(messages + [HumanMessage("Stop exploring and give your final answer now.")])
+        record(final)
         return str(final.content), steps
 
 

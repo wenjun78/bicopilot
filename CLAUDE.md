@@ -9,6 +9,11 @@ portfolio links to. `wenjun78/bi-copilot` is the legacy repository; do not push 
   (`python eval/run.py --min 1.0`). When adding a resolver feature, add a question with gold SQL.
 - Every change: `ruff format . && ruff check . && pytest && python eval/run.py --min 0.9`.
 - Keep the zero-infra path working: no API key, no Docker, no Postgres must still answer questions.
+- Langfuse (`trace` extra, `tracing.py`) and DeepEval (`eval` extra, `evaluation.py`) are optional: import them
+  inside the functions that need them, never at module level. Their tests use a disabled exporter and a
+  stand-in judge, so they need no key; the CI job `adapters` runs them with both extras installed.
+- No model-path figure (accuracy, judged scores, latency, cost) goes into the README or the case study unless
+  it comes from a report `eval/llm_eval.py` or `python -m bicopilot.perf` actually produced; say which run.
 - Copyright is credited as "wjun78" (LICENSE). Commits are authored as `wenjun78 <151641864+wenjun78@users.noreply.github.com>`
   (the owner's GitHub account); never with a handle or email that reveals a year of birth.
 - The only data is the public Olist Brazilian e-commerce dataset (`data/raw/olist.zip`, CC BY-NC-SA 4.0), loaded by

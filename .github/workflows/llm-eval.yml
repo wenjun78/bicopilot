@@ -1,0 +1,85 @@
+name: LLM evaluation
+
+# Started by hand (Actions tab > LLM evaluation > Run workflow). Sends the evaluation questions through the
+# real model, has a judge model score the answers with DeepEval, and puts the report in the run summary.
+#
+# Needs the repository secret LLM_API_KEY. Everything else is optional:
+#   variables  LLM_MODEL, LLM_BASE_URL, EVAL_JUDGE_MODEL, EMBEDDING_PROVIDER, RERANKER,
+#              LLM_PRICE_INPUT_PER_MTOK, LLM_PRICE_OUTPUT_PER_MTOK (USD per million tokens), LANGFUSE_BASE_URL
+#   secrets    LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY (traces the run in Langfuse)
+# A full run is several hundred model calls; the default is the first 10 questions.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Only the first N questions (empty = all 60)"
+        required: false
+        default: "10"
+      metrics:
+        description: "Judged metrics, space separated"
+        required: false
+        default: "correctness faithfulness relevancy"
+      min_exec:
+        description: "Fail below this execution accuracy (0-1)"
+        required: false
+        default: "0"
+
+permissions:
+  contents: read
+
+jobs:
+  llm-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      LLM_PROVIDER: openai
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      LLM_MODEL: ${{ vars.LLM_MODEL || 'gpt-5.6-sol' }}
+      LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+      EVAL_JUDGE_MODEL: ${{ vars.EVAL_JUDGE_MODEL }}
+      # Same retrieval settings as the deployed service (render.yaml) unless the variables say otherwise.
+      EMBEDDING_PROVIDER: ${{ vars.EMBEDDING_PROVIDER || 'openai' }}
+      RERANKER: ${{ vars.RERANKER || 'llm' }}
+      LLM_PRICE_INPUT_PER_MTOK: ${{ vars.LLM_PRICE_INPUT_PER_MTOK || '0' }}
+      LLM_PRICE_OUTPUT_PER_MTOK: ${{ vars.LLM_PRICE_OUTPUT_PER_MTOK || '0' }}
+      LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+      LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+      LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL }}
+      LANGFUSE_ENVIRONMENT: eval
+      DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
+      LIMIT: ${{ inputs.limit }}
+      METRICS: ${{ inputs.metrics }}
+      MIN_EXEC: ${{ inputs.min_exec }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Stop early without a key
+        run: |
+          if [ -z "$LLM_API_KEY" ]; then
+            echo "::error::Add the repository secret LLM_API_KEY (Settings > Secrets and variables > Actions) first."
+            exit 1
+          fi
+      - run: pip install -e ".[eval,trace]"
+      - run: python data/build_olist.py
+      - name: Evaluate the model path
+        run: |
+          args=()
+          if [ -n "$LIMIT" ]; then args+=(--limit "$LIMIT"); fi
+          # shellcheck disable=SC2086  # METRICS is a space-separated list
+          python eval/llm_eval.py "${args[@]}" --metrics $METRICS --min-exec "${MIN_EXEC:-0}"
+      - name: Report in the run summary
+        if: always()
+        run: |
+          if [ -f eval/llm_report.md ]; then cat eval/llm_report.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        # The report is a convenience; an account-level artifact-storage quota must not fail the run.
+        continue-on-error: true
+        with:
+          name: llm-eval-report
+          path: |
+            eval/llm_report.md
+            eval/llm_report.json

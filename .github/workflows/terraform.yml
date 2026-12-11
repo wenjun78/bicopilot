@@ -1,0 +1,29 @@
+name: Terraform
+
+# Format and validate the Azure configuration. No backend and no credentials: nothing is planned or applied.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - ".github/workflows/terraform.yml"
+  pull_request:
+    paths:
+      - "infra/**"
+      - ".github/workflows/terraform.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Format
+        run: terraform -chdir=infra/azure fmt -check -diff -recursive
+      - name: Validate
+        run: |
+          terraform -chdir=infra/azure init -backend=false -input=false
+          terraform -chdir=infra/azure validate -no-color

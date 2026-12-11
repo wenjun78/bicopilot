@@ -174,6 +174,12 @@ the blueprint: 6 questions/minute and 25/day per visitor (hashed IP), 300 model-
 once the `RENDER_DEPLOY_HOOK` repository secret is set (Render → service → Settings → Deploy Hook). Without the
 secret it logs a warning and does nothing.
 
+**API on Azure (Terraform)**: `infra/azure` creates an Azure OpenAI account with a chat and an embedding
+deployment and runs the API as a container app that calls them. The app needs no Azure-specific code, because
+Azure OpenAI's v1 endpoint speaks the OpenAI API. Steps and what it creates: [infra/azure/README.md](infra/azure/README.md).
+CI formats and validates the configuration; it has not been applied from this repository. The **Publish image**
+workflow pushes the image it pulls.
+
 **Static copy in the portfolio**: the same UI build (`cd web && VITE_BASE=/portfolio/bi-copilot/ VITE_API_URL=https://bicopilot.onrender.com npm run build`)
 is copied into the portfolio site at `wenjun78.github.io/portfolio/bi-copilot/`. It talks to the Render API; without a
 reachable API it serves the pre-computed bundle (chat only), while the SQL console, dictionary and attachments need

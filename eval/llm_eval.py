@@ -11,9 +11,11 @@ Writes eval/llm_report.md and eval/llm_report.json.
     python eval/llm_eval.py --allow-fake --no-judge                             # smoke-test the harness, no key
 
 A full run makes several hundred model calls: the agents' own, plus about three per metric per answer for the
-judge. Set LLM_PRICE_INPUT_PER_MTOK and LLM_PRICE_OUTPUT_PER_MTOK to get the cost per question in the report.
-Exit code 1 if execution accuracy is below --min-exec or a metric's mean score is below --min-score;
-2 if the run cannot start (no model, or DeepEval missing).
+judge. Set LLM_PRICE_INPUT_PER_MTOK and LLM_PRICE_OUTPUT_PER_MTOK to get the cost per question in the report
+(the judge's calls are not part of that cost). The judge runs on the agents' endpoint with their request
+settings, so a judge model named with EVAL_JUDGE_MODEL must accept LLM_REASONING_EFFORT as the agents' model does.
+Exit code 1 if execution accuracy is below --min-exec, a metric's mean score is below --min-score, or the judge
+failed on every answer; 2 if the run cannot start (no model, or DeepEval missing).
 """
 
 from __future__ import annotations
@@ -137,6 +139,15 @@ def main(argv: list[str] | None = None) -> int:
 
     failed = accuracy is not None and accuracy < args.min_exec
     failed = failed or any(mean is not None and mean < args.min_score for mean in means.values())
+    silent = [m["label"] for m in summary["metrics"].values() if m["judge_errors"] and not m["scored"]]
+    if silent:
+        reason = next((s.reason for c in cases for s in c.scores.values() if s.score is None), "")
+        print(
+            f"The judge failed on every answer for: {', '.join(silent)}. Check EVAL_JUDGE_MODEL and "
+            f"LLM_REASONING_EFFORT. First error: {reason}",
+            file=sys.stderr,
+        )
+        failed = True
     return 1 if failed else 0
 
 

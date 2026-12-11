@@ -247,7 +247,9 @@ class DeepEvalScorer(Scorer):
 
 
 def make_judge(settings, model: str = ""):
-    """A DeepEval judge on the copilot's own endpoint and key (any OpenAI-compatible one, Azure included)."""
+    """A DeepEval judge on the copilot's own endpoint and key (any OpenAI-compatible one, Azure included).
+    It is built from the agents' settings, so LLM_REASONING_EFFORT and LLM_TEMPERATURE apply to it too: a judge
+    model that rejects one of them fails on every call."""
     _quiet_deepeval()
     from deepeval.models import DeepEvalBaseLLM
     from langchain_openai import ChatOpenAI
@@ -267,18 +269,24 @@ def make_judge(settings, model: str = ""):
         def get_model_name(self) -> str:
             return name
 
+        # Structured output first. An endpoint or a schema that cannot do it, or a reply that did not parse,
+        # falls back to plain text, which DeepEval parses as JSON itself.
         def generate(self, prompt: str, schema: Any = None):
             if schema is not None:
                 try:
-                    return self.client.with_structured_output(schema).invoke(prompt)
-                except Exception:  # endpoint or schema without structured output: DeepEval parses the JSON text
+                    out = self.client.with_structured_output(schema).invoke(prompt)
+                    if isinstance(out, schema):
+                        return out
+                except Exception:
                     pass
             return str(self.client.invoke(prompt).content)
 
         async def a_generate(self, prompt: str, schema: Any = None):
             if schema is not None:
                 try:
-                    return await self.client.with_structured_output(schema).ainvoke(prompt)
+                    out = await self.client.with_structured_output(schema).ainvoke(prompt)
+                    if isinstance(out, schema):
+                        return out
                 except Exception:
                     pass
             return str((await self.client.ainvoke(prompt)).content)

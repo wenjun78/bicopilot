@@ -114,8 +114,9 @@ LLM_PROVIDER=openai LLM_API_KEY=... python eval/llm_eval.py --limit 10    # a fi
 LLM_PROVIDER=openai LLM_API_KEY=... python eval/llm_eval.py               # all 60: several hundred model calls
 ```
 
-The judge runs on the same endpoint and key; `EVAL_JUDGE_MODEL` picks another model. The report says which
-model, which judge and when. The **LLM evaluation** workflow (Actions tab, started by hand) runs the same thing
+The judge runs on the same endpoint and key, with the agents' request settings; `EVAL_JUDGE_MODEL` picks another
+model, which must accept `LLM_REASONING_EFFORT` as the agents' model does. The report says which model, which
+judge and when. The **LLM evaluation** workflow (Actions tab, started by hand) runs the same thing
 with the `LLM_API_KEY` repository secret and puts the report in the run summary.
 
 **Latency, tokens and cost.** Every question records its model calls and tokens: `usage` in the `/chat`

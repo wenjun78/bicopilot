@@ -233,6 +233,7 @@ def test_the_judge_uses_the_copilots_endpoint_and_falls_back_to_text(monkeypatch
 
     class StubChat:
         structured_fails = False
+        structured_returns_nothing = False
 
         def __init__(self, **kwargs):
             built.update(kwargs)
@@ -240,6 +241,8 @@ def test_the_judge_uses_the_copilots_endpoint_and_falls_back_to_text(monkeypatch
         def with_structured_output(self, schema):
             if self.structured_fails:
                 raise RuntimeError("structured output not supported")
+            if self.structured_returns_nothing:
+                return SimpleNamespace(invoke=lambda prompt: None)  # a reply that did not parse
             return SimpleNamespace(invoke=lambda prompt: schema(reason="structured"))
 
         def invoke(self, prompt):
@@ -261,6 +264,8 @@ def test_the_judge_uses_the_copilots_endpoint_and_falls_back_to_text(monkeypatch
     assert judge.generate("prompt") == '{"reason": "text"}'
     StubChat.structured_fails = True
     assert judge.generate("prompt", Out) == '{"reason": "text"}'  # DeepEval parses the JSON text itself
+    StubChat.structured_fails, StubChat.structured_returns_nothing = False, True
+    assert judge.generate("prompt", Out) == '{"reason": "text"}'
     assert ev.make_judge(settings, "other-judge").get_model_name() == "other-judge"
 
 

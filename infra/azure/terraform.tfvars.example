@@ -1,0 +1,25 @@
+# Copy to terraform.tfvars (ignored by git) and fill in. Only the chat model has no default.
+
+# What your subscription can deploy in the region:
+#   az cognitiveservices model list -l eastus2 --query "[?model.format=='OpenAI'].{name:model.name, version:model.version}" -o table
+chat_model         = "<model name from the listing>"
+chat_model_version = "<its version from the listing>"
+
+# subscription_id = "00000000-0000-0000-0000-000000000000"   # or export ARM_SUBSCRIPTION_ID
+# location        = "southeastasia"                           # the app
+# openai_location = "eastus2"                                 # the models
+
+# A model that does not accept reasoning_effort:
+# llm_reasoning_effort = ""
+
+# Cost per question in the reports (USD per million tokens on the chat model):
+# llm_price_input_per_mtok  = 0
+# llm_price_output_per_mtok = 0
+
+# A private image:
+# registry_username = "<github user>"
+# registry_password = "<token with read:packages>"
+
+# Tracing:
+# langfuse_public_key = "pk-lf-..."
+# langfuse_secret_key = "sk-lf-..."

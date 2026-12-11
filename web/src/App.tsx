@@ -410,7 +410,7 @@ export default function App() {
                   <div className="fact"><strong>BRL</strong><span>all amounts</span></div>
                   <div className="fact"><strong>{asOf ? prettyDate(asOf) : "31 Aug 2018"}</strong><span>“last quarter” counts back from here</span></div>
                   <div className="fact"><strong>Delivered orders</strong><span>revenue excludes cancellations</span></div>
-                  <div className="fact"><strong>{catalog ? catalog.metrics.length : 20} metrics</strong><span>governed by the semantic layer</span></div>
+                  <div className="fact"><strong>{catalog ? catalog.metrics.length : 19} metrics</strong><span>governed by the semantic layer</span></div>
                 </div>
                 <div className="starters">
                   <h2>Start with one of these</h2>

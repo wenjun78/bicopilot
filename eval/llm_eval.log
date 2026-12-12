@@ -1,0 +1,42 @@
+
+
+
+[PASS] #01 total revenue 2017  (answered, 5567ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #02 how many orders last quarter  (answered, 12468ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #03 average order value 2018  (answered, 6995ms)  correctness=1.00 faithfulness=0.33 relevancy=1.00
+
+
+
+[PASS] #04 how many customers in SP last year  (answered, 3628ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #05 average review score  (answered, 4274ms)  correctness=1.00 faithfulness=1.00 relevancy=0.33
+
+
+
+[PASS] #06 on-time delivery rate 2018  (answered, 15762ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #07 cancellation rate  (answered, 10426ms)  correctness=1.00 faithfulness=1.00 relevancy=0.75
+
+
+
+[PASS] #08 freight ratio in the North  (answered, 3940ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #09 revenue last month  (answered, 3443ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #10 average delivery days in 2017  (answered, 3252ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+execution accuracy 100.0% on 10 | correctness 1.00 | faithfulness 0.93 | relevancy 0.91 | p50 4.9s p95 14.3s | report -> /home/runner/work/bicopilot/bicopilot/eval/llm_report.md

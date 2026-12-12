@@ -1,0 +1,543 @@
+{
+  "meta": {
+    "Date": "2026-12-12 02:14 UTC",
+    "Run": "GitHub Actions, [LLM evaluation run 3](https://github.com/wenjun78/bicopilot/actions/runs/48917837320), commit `a7260ec`",
+    "Model": "`gpt-5.6-sol` on api.openai.com, reasoning effort `low`",
+    "Judge": "`gpt-5.6-sol` via DeepEval 4.3.7",
+    "Prices": "$5 in, $30 out per million tokens, applied to every token (cached-input discounts are not applied)",
+    "Retrieval": "embeddings `openai`, reranker `llm`",
+    "Warehouse": "`sqlite`, vector backend `memory`, as-of 2018-08-31",
+    "Tracing": "off"
+  },
+  "summary": {
+    "questions": 10,
+    "with_gold": 10,
+    "execution_accuracy": 1.0,
+    "status_accuracy": 1.0,
+    "repaired": 3,
+    "by_tag": {
+      "filter": {
+        "n": 2,
+        "accuracy": 1.0
+      },
+      "kpi": {
+        "n": 10,
+        "accuracy": 1.0
+      },
+      "percent": {
+        "n": 3,
+        "accuracy": 1.0
+      },
+      "relative": {
+        "n": 3,
+        "accuracy": 1.0
+      }
+    },
+    "threshold": 0.7,
+    "metrics": {
+      "correctness": {
+        "label": "Answer correctness",
+        "scored": 10,
+        "judge_errors": 0,
+        "mean": 1.0,
+        "pass_rate": 1.0
+      },
+      "faithfulness": {
+        "label": "Faithfulness",
+        "scored": 10,
+        "judge_errors": 0,
+        "mean": 0.9333333333333333,
+        "pass_rate": 0.9
+      },
+      "relevancy": {
+        "label": "Answer relevancy",
+        "scored": 10,
+        "judge_errors": 0,
+        "mean": 0.9083333333333334,
+        "pass_rate": 0.9
+      }
+    },
+    "performance": {
+      "questions": 10,
+      "cache_hits": 0,
+      "fallbacks": 0,
+      "overall": {
+        "n": 10,
+        "p50_ms": 4920.5,
+        "p95_ms": 14279.700000000003,
+        "mean_ms": 6975.5,
+        "max_ms": 15762.0,
+        "model_calls": 2.9,
+        "input_tokens": 2228.7,
+        "output_tokens": 418.2,
+        "cost_usd": 0.0236895,
+        "cost_usd_total": 0.236895
+      },
+      "paths": [
+        {
+          "path": "model, fast path",
+          "n": 10,
+          "p50_ms": 4920.5,
+          "p95_ms": 14279.700000000003,
+          "mean_ms": 6975.5,
+          "max_ms": 15762.0,
+          "model_calls": 2.9,
+          "input_tokens": 2228.7,
+          "output_tokens": 418.2,
+          "cost_usd": 0.0236895,
+          "cost_usd_total": 0.236895
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": 1,
+      "question": "total revenue 2017",
+      "tags": [
+        "kpi"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Total revenue in 2017 was BRL 5,962,902.01.\n\nNote: Revenue covers delivered orders only and is based on item prices.",
+      "sql": "SELECT\n  SUM(oi.price) AS revenue\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nWHERE\n  oi.status = 'delivered' AND d.year = 2017\nLIMIT 500",
+      "result_table": "revenue\n5962902.01",
+      "gold_table": "revenue\n5962902.01",
+      "method": "Sum of item prices for delivered orders purchased in calendar year 2017, reported as a single annual total.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 5567,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1267,
+        "output_tokens": 161,
+        "cost_usd": 0.011165
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response states total 2017 revenue as BRL 5,962,902.01, which exactly matches the authoritative reference value of 5962902.01. The currency label, thousands separators, and explanatory note do not create any contradiction or omission."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and is fully consistent with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response is fully relevant to the request for total revenue in 2017, with no irrelevant statements identified."
+        }
+      }
+    },
+    {
+      "id": 2,
+      "question": "how many orders last quarter",
+      "tags": [
+        "kpi",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "There were 19,646 delivered orders last quarter (2018-Q2).\n\nNote: \u201cLast quarter\u201d was resolved to 2018-Q2 based on the as-of date of August 31, 2018.\nNote: The count includes delivered orders only.\nNote: \"last quarter\" resolved to 2018 Q2 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  COUNT(DISTINCT o.order_id) AS order_count\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nWHERE\n  o.status = 'delivered' AND d.year = 2018 AND d.quarter = 2\nLIMIT 500",
+      "result_table": "order_count\n19646",
+      "gold_table": "order_count\n19646",
+      "method": "Counted distinct delivered order IDs by purchase date during 2018-Q2.",
+      "attempts": 2,
+      "critic": "revise",
+      "total_ms": 12468,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 5,
+        "input_tokens": 4346,
+        "output_tokens": 918,
+        "cost_usd": 0.04927
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response exactly matches the reference order count of 19,646. Its clarification that the period is 2018-Q2 and that the count covers delivered orders is consistent with the input context and does not contradict the expected output."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because there are no contradictions; the actual output is fully aligned with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response is fully relevant to the request, with no irrelevant statements identified."
+        }
+      }
+    },
+    {
+      "id": 3,
+      "question": "average order value 2018",
+      "tags": [
+        "kpi"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Average order value in 2018 was BRL 136.75.\n\nNote: The result includes data available as of August 31, 2018, so 2018 is year-to-date rather than a complete calendar year.\nNote: Revenue covers delivered orders only.",
+      "sql": "SELECT\n  AVG(o.product_value) AS avg_order_value\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nWHERE\n  o.status = 'delivered' AND d.year = 2018\nLIMIT 500",
+      "result_table": "avg_order_value\n136.75",
+      "gold_table": "avg_order_value\n136.75",
+      "method": "Average product value across delivered orders purchased in 2018, calculated at the overall-year grain.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 6995,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1302,
+        "output_tokens": 434,
+        "cost_usd": 0.01953
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response correctly reports the 2018 average order value as 136.75, exactly matching the reference value. The BRL formatting and added year-to-date and delivered-orders notes do not contradict the reference or the request."
+        },
+        "faithfulness": {
+          "score": 0.3333333333333333,
+          "passed": false,
+          "reason": "The score is 0.33 because the actual output incorrectly describes the BRL 136.75 average as year-to-date through August 31, 2018, while the context says it was calculated at the overall-year grain for 2018."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response is fully relevant to the request about average order value in 2018, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 4,
+      "question": "how many customers in SP last year",
+      "tags": [
+        "kpi",
+        "filter",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "There were 16,554 customers in SP in 2017.\n\nNote: \u201cLast year\u201d was resolved to calendar year 2017 based on the as-of date of August 31, 2018.\nNote: The count includes only customers with delivered orders purchased in 2017.\nNote: \"last year\" resolved to 2017 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  COUNT(DISTINCT o.customer_key) AS customers\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.status = 'delivered' AND c.customer_state = 'SP' AND d.year = 2017\nLIMIT 500",
+      "result_table": "customers\n16554",
+      "gold_table": "customers\n16554",
+      "method": "Distinct customers in SP with delivered orders purchased during calendar year 2017 were counted.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 3628,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1386,
+        "output_tokens": 210,
+        "cost_usd": 0.01323
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response exactly matches the authoritative customer count of 16,554 for SP. Its clarification that \u201clast year\u201d refers to 2017 is consistent with the stated as-of date, and the added delivered-order scope does not contradict the expected result."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and is fully consistent with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response fully addressed the request about the number of customers in SP last year without including any irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 5,
+      "question": "average review score",
+      "tags": [
+        "kpi"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The average review score was 4.09.\n\nNote: The SQL did not apply an as-of date filter, so the result is not explicitly limited to data through August 31, 2018.",
+      "sql": "SELECT\n  AVG(o.review_score) AS avg_review_score\nFROM fact_orders AS o\nWHERE\n  o.review_score IS NOT NULL\nLIMIT 500",
+      "result_table": "avg_review_score\n4.09",
+      "gold_table": "avg_review_score\n4.09",
+      "method": "Average of all non-null order review scores, with no time filter or grouping.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 4274,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1167,
+        "output_tokens": 201,
+        "cost_usd": 0.011865
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response correctly reports the requested average review score as 4.09, exactly matching the reference result. The additional note about the missing as-of-date filter does not contradict the expected figure or the input."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 0.3333333333333333,
+          "passed": false,
+          "reason": "The score is 0.33 because the response included an unnecessary discussion of an as-of date filter and an August 31, 2018 cutoff, neither of which was requested. It still earns partial credit insofar as it addressed the average review score."
+        }
+      }
+    },
+    {
+      "id": 6,
+      "question": "on-time delivery rate 2018",
+      "tags": [
+        "kpi",
+        "percent"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The on-time delivery rate in 2018 through August 31 was 92.3%.\n\nNote: The 2018 period is year-to-date through August 31, based on the as-of date.\nNote: The rate covers delivered orders only and excludes orders without a late-delivery flag.",
+      "sql": "SELECT\n  SUM(CASE WHEN o.delivered_late = 0 THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(o.delivered_late), 0) AS on_time_delivery_rate\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nWHERE\n  o.status = 'delivered'\n  AND o.delivered_late IS NOT NULL\n  AND d.year = 2018\n  AND d.year_month <= '2018-08'\nLIMIT 500",
+      "result_table": "on_time_delivery_rate\n92.27",
+      "gold_table": "on_time_delivery_rate\n92.27",
+      "method": "Delivered orders not flagged as late divided by all delivered orders with a non-null late-delivery flag, as a percentage, for purchases from January through August 2018.",
+      "attempts": 2,
+      "critic": "revise",
+      "total_ms": 15762,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 5,
+        "input_tokens": 4744,
+        "output_tokens": 1043,
+        "cost_usd": 0.05501
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response gives the requested 2018 on-time delivery rate as 92.3%, which correctly matches the reference value of 92.27% after rounding. The added year-to-date and methodology notes do not contradict the expected result."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response is fully relevant to the request about the 2018 on-time delivery rate, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 7,
+      "question": "cancellation rate",
+      "tags": [
+        "kpi",
+        "percent"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The cancellation rate was 0.6%.\n\nNote: No time filter was applied; the result covers all orders available in the data rather than specifically orders as of 2018-08-31.",
+      "sql": "SELECT\n  SUM(CASE WHEN o.status = 'canceled' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0) AS cancellation_rate\nFROM fact_orders AS o\nLIMIT 500",
+      "result_table": "cancellation_rate\n0.63",
+      "gold_table": "cancellation_rate\n0.63",
+      "method": "Canceled orders divided by all orders, expressed as a percentage, across the full dataset at overall grain.",
+      "attempts": 2,
+      "critic": "pass",
+      "total_ms": 10426,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 5,
+        "input_tokens": 4118,
+        "output_tokens": 603,
+        "cost_usd": 0.03868
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response reports a cancellation rate of 0.6%, which is equivalent rounding of the reference value 0.63 and therefore aligns with the requested metric. The added note about no time filter does not conflict with the reference result or the input, though it is unnecessary."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because there are no contradictions; the actual output is fully consistent with the retrieval context."
+        },
+        "relevancy": {
+          "score": 0.75,
+          "passed": true,
+          "reason": "The score is 0.75 because the response addresses the requested cancellation rate, but unnecessarily limits or contextualizes it as of 2018-08-31, a date not specified in the input."
+        }
+      }
+    },
+    {
+      "id": 8,
+      "question": "freight ratio in the North",
+      "tags": [
+        "kpi",
+        "filter",
+        "percent"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The freight ratio in the North was 22.7%.\n\nNote: No time filter was applied; the as-of date of 2018-08-31 is not reflected in the SQL.\nNote: The calculation includes delivered orders only.",
+      "sql": "SELECT\n  SUM(oi.freight_value) * 100.0 / NULLIF(SUM(oi.price), 0) AS freight_ratio\nFROM fact_order_items AS oi\nJOIN dim_customer AS c\n  ON oi.customer_key = c.customer_key\nWHERE\n  oi.status = 'delivered' AND c.region = 'North'\nLIMIT 500",
+      "result_table": "freight_ratio\n22.71",
+      "gold_table": "freight_ratio\n22.71",
+      "method": "Total freight value divided by total item price, expressed as a percentage, for delivered orders from customers in the North, across all available data.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 3940,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1301,
+        "output_tokens": 233,
+        "cost_usd": 0.013495
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response reports the requested North freight ratio as 22.7%, which matches the reference value of 22.71 under equivalent rounding and percentage formatting. The additional notes do not conflict with the reference result."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response is fully relevant to the request about the freight ratio in the North, with no irrelevant statements identified."
+        }
+      }
+    },
+    {
+      "id": 9,
+      "question": "revenue last month",
+      "tags": [
+        "kpi",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Revenue last month was BRL 867,953.46.\n\nNote: \u201cLast month\u201d was resolved to July 2018 based on the August 31, 2018 as-of date.\nNote: Revenue covers delivered orders only.\nNote: \"last month\" resolved to 2018-07..2018-07 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  SUM(oi.price) AS revenue\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nWHERE\n  oi.status = 'delivered'\n  AND d.year_month >= '2018-07'\n  AND d.year_month <= '2018-07'\nLIMIT 500",
+      "result_table": "revenue\n867953.46",
+      "gold_table": "revenue\n867953.46",
+      "method": "Revenue was calculated as the sum of item prices for delivered orders purchased in July 2018.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 3443,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1350,
+        "output_tokens": 202,
+        "cost_usd": 0.01281
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The stated revenue of BRL 867,953.46 exactly matches the reference value of 867953.46, with only acceptable currency and thousands-separator formatting differences. The added July 2018 date resolution and delivered-orders notes do not contradict the requested result."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response is fully relevant to the request about last month's revenue, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 10,
+      "question": "average delivery days in 2017",
+      "tags": [
+        "kpi"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Average delivery time in 2017 was 13.0 days.\n\nNote: 2017 is based on the purchase date; only delivered orders with a recorded delivery duration are included.",
+      "sql": "SELECT\n  AVG(o.delivery_days) AS avg_delivery_days\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nWHERE\n  o.status = 'delivered' AND o.delivery_days IS NOT NULL AND d.year = 2017\nLIMIT 500",
+      "result_table": "avg_delivery_days\n13.03",
+      "gold_table": "avg_delivery_days\n13.03",
+      "method": "Average delivery days for orders purchased in 2017, filtered to delivered orders with a non-null delivery duration, at the overall annual grain.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 3252,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1306,
+        "output_tokens": 177,
+        "cost_usd": 0.01184
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response reports an average delivery time of 13.0 days for 2017, which is an acceptable rounding of the reference value 13.03 days. It directly answers the requested figure, and the added methodology note does not contradict the reference."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output is fully consistent with the retrieval context, with no contradictions identified."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly addressed the request for the average delivery days in 2017 without including any irrelevant information."
+        }
+      }
+    }
+  ]
+}

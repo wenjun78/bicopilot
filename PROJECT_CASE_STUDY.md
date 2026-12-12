@@ -281,13 +281,13 @@ Key paths: [``service.py``](src/bicopilot/service.py), [``limits.py``](src/bicop
 | A LangGraph multi-agent pipeline and React/FastAPI interface are implemented | Directly supported by code |
 | A 60-case evaluation suite exists, with 50 reference SQL cases | Directly supported by the checked-in evaluation data |
 | A deterministic execution-accuracy result of 100% is reported in project documentation | **Reported by repository**; not independently rerun in this case study |
-| The real LLM achieves 100% accuracy | **Not supported** |
-| The model path's answers are judged for correctness, faithfulness and relevancy | **Tooling only**: `eval/llm_eval.py` (DeepEval) exists and is tested with a stand-in judge; no scores from a real model are published |
+| The real LLM achieves 100% accuracy | **Not supported**: 88% execution accuracy on the 50 gold-SQL cases in the one published run (LLM evaluation run 4, 12 December 2026, `gpt-5.6-sol`) |
+| The model path's answers are judged for correctness, faithfulness and relevancy | **Measured once**: LLM evaluation run 4 (12 December 2026, `gpt-5.6-sol`, judged by the same model with DeepEval 4.3.7) scored answer correctness 0.82, faithfulness 0.99 and answer relevancy 0.94, means over 50 answers; report in `eval/llm_report.md`. The correctness judge reads the answer text only, so summaries of long tables score low |
 | Retrieval hit rate is 80% or higher on a measured test set | **Not established here** |
 | End-user productivity increased by a specific percentage | **Not measured** |
 | Users adopted the system in a real company | **Not established** |
 | The service meets a production latency or uptime SLA | **Not measured** |
-| A fast-path question answers in about 9 s on the live service | **Partly**: 14.3 s measured once before the last two model calls were removed; not re-measured |
+| A fast-path question answers in about 9 s on the live service | **Partly**: 14.3 s measured once on the live service before the last two model calls were removed, and not re-measured there. LLM evaluation run 4 measured p50 5.8 s and p95 16.9 s per question over its 60 questions on a CI runner, which is not a live-service figure |
 
 **How to reproduce local evidence**
 
@@ -301,7 +301,7 @@ python eval/run.py --min 0.9
 python -m bicopilot
 ```
 
-The no-key path uses the deterministic model substitute unless real provider settings are supplied. For **real LLM evaluation**, explicitly select and configure a model and run `python eval/llm_eval.py` (`pip install -e ".[eval]"`): it runs the same comparison on the model path, has a judge model score the answers with DeepEval, and writes the date, model, judge, execution accuracy, status accuracy, latency percentiles, tokens, cost and fallback count to `eval/llm_report.md`. No such report is checked in yet. Do not label fallback answers as successful LLM executions.
+The no-key path uses the deterministic model substitute unless real provider settings are supplied. For **real LLM evaluation**, explicitly select and configure a model and run `python eval/llm_eval.py` (`pip install -e ".[eval]"`): it runs the same comparison on the model path, has a judge model score the answers with DeepEval, and writes the date, model, judge, execution accuracy, status accuracy, latency percentiles, tokens, cost and fallback count to `eval/llm_report.md`. The checked-in report is run 4 of the LLM evaluation workflow (12 December 2026). Do not label fallback answers as successful LLM executions.
 
 ## 10. Impact — demonstrated versus intended
 
@@ -328,7 +328,7 @@ No measured user adoption, hours saved, financial return, customer satisfaction 
 | P0 | Run the gold-SQL suite with an actual configured LLM | Separate real-model accuracy from deterministic compiler accuracy. The harness exists (`eval/llm_eval.py`, with judged answer quality); the run with a model has not been done |
 | P0 | Add negative business-rule and permission tests | Verify that allowed syntax does not accidentally bypass mandatory metric rules or user access limits |
 | P1 | Configure a least-privileged read-only database identity and per-user authorization | Application-level SQL parsing alone is insufficient for enterprise data governance |
-| P1 | Capture latency, cost, error, fallback and retrieval metrics across representative traffic | Each question now records its model calls, tokens and cost, `python -m bicopilot.perf` reports p50/p95 by answer path, and Langfuse tracing is optional. One live timing exists (14.3 s, section 7); a measured distribution over real questions still does not |
+| P1 | Capture latency, cost, error, fallback and retrieval metrics across representative traffic | Each question now records its model calls, tokens and cost, `python -m bicopilot.perf` reports p50/p95 by answer path, and Langfuse tracing is optional. One live timing exists (14.3 s, section 7). LLM evaluation run 4 measured p50 5.8 s and p95 16.9 s per question and $0.031 in model tokens per question over the 60 evaluation questions on a CI runner; a measured distribution over real traffic still does not exist |
 | P1 | Test interrupted sessions, concurrency and reload/redeployment behaviour | Assess operational readiness beyond local tests |
 | P2 | Expand complex SQL coverage (multi-fact joins, windows, share-of-total) | Address cases the deterministic compiler does not support |
 | P2 | Extend A2A compliance and exercise independent agent clients | Validate interoperability beyond Agent Card + message/send |

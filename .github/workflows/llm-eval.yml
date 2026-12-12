@@ -5,7 +5,7 @@ name: LLM evaluation
 # summary, an artifact, and a branch named llm-eval-report/<run number> that holds the report and the run log
 # (open a pull request from that branch to put a run's figures on main).
 #
-# Needs the repository secret LLM_API_KEY. Everything else is optional:
+# Needs the repository secret LLM_API_KEY (a secret named API is read as well). Everything else is optional:
 #   inputs     limit, metrics, min_exec, model, price_input, price_output (see below)
 #   variables  LLM_MODEL, LLM_BASE_URL, EVAL_JUDGE_MODEL, EMBEDDING_PROVIDER, RERANKER,
 #              LLM_PRICE_INPUT_PER_MTOK, LLM_PRICE_OUTPUT_PER_MTOK (USD per million tokens), LANGFUSE_BASE_URL
@@ -52,7 +52,8 @@ jobs:
     timeout-minutes: 180
     env:
       LLM_PROVIDER: openai
-      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      # The documented name first; a secret saved as API is read too.
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY || secrets.API }}
       LLM_MODEL: ${{ inputs.model || vars.LLM_MODEL || 'gpt-5.6-sol' }}
       LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
       EVAL_JUDGE_MODEL: ${{ vars.EVAL_JUDGE_MODEL }}

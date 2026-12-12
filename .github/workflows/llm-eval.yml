@@ -52,7 +52,8 @@ jobs:
     timeout-minutes: 180
     env:
       LLM_PROVIDER: openai
-      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      # The documented name first; a secret saved as API is read too.
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY || secrets.API }}
       LLM_MODEL: ${{ inputs.model || vars.LLM_MODEL || 'gpt-5.6-sol' }}
       LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
       EVAL_JUDGE_MODEL: ${{ vars.EVAL_JUDGE_MODEL }}

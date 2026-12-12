@@ -12,8 +12,9 @@ Writes eval/llm_report.md and eval/llm_report.json.
 
 A full run makes several hundred model calls: the agents' own, plus about three per metric per answer for the
 judge. Set LLM_PRICE_INPUT_PER_MTOK and LLM_PRICE_OUTPUT_PER_MTOK to get the cost per question in the report
-(the judge's calls are not part of that cost). The judge runs on the agents' endpoint with their request
-settings, so a judge model named with EVAL_JUDGE_MODEL must accept LLM_REASONING_EFFORT as the agents' model does.
+(the judge's calls are not part of that cost; the rates are applied to every token, without cached-input
+discounts, and the report states them). The judge runs on the agents' endpoint with their request settings,
+so a judge model named with EVAL_JUDGE_MODEL must accept LLM_REASONING_EFFORT as the agents' model does.
 Exit code 1 if execution accuracy is below --min-exec, a metric's mean score is below --min-score, or the judge
 failed on every answer; 2 if the run cannot start (no model, or DeepEval missing).
 """
@@ -22,7 +23,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlparse
@@ -53,6 +56,32 @@ def show(case: Case) -> None:
         f"({case.status}, {case.total_ms}ms){'  ' + scores if scores else ''}{detail}",
         flush=True,
     )
+
+
+def prices_label(settings: Settings) -> str:
+    """The rates behind the cost figures, so a reader can redo the sum; or that there are none."""
+    rate_in, rate_out = settings.llm_price_input_per_mtok, settings.llm_price_output_per_mtok
+    if not (rate_in or rate_out):
+        return "not configured, so the report has no cost figures"
+    return (
+        f"${rate_in:g} in, ${rate_out:g} out per million tokens, applied to every token "
+        "(cached-input discounts are not applied)"
+    )
+
+
+def run_label(env: Mapping[str, str] | None = None) -> str | None:
+    """Which CI run produced the report. GitHub Actions sets these variables; elsewhere there is no run to name."""
+    env = os.environ if env is None else env
+    number, run_id = env.get("GITHUB_RUN_NUMBER"), env.get("GITHUB_RUN_ID")
+    if not (number and run_id):
+        return None
+    name = env.get("GITHUB_WORKFLOW") or "workflow"
+    label = f"{name} run {number}"
+    server, repository = env.get("GITHUB_SERVER_URL"), env.get("GITHUB_REPOSITORY")
+    if server and repository:
+        label = f"[{label}]({server}/{repository}/actions/runs/{run_id})"
+    sha = env.get("GITHUB_SHA") or ""
+    return f"GitHub Actions, {label}" + (f", commit `{sha[:7]}`" if sha else "")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -114,12 +143,19 @@ def main(argv: list[str] | None = None) -> int:
     summary = summarise(cases, scorer)
 
     endpoint = urlparse(settings.llm_base_url).netloc if settings.llm_base_url else "api.openai.com"
-    meta = {
-        "Date": f"{started:%Y-%m-%d %H:%M} UTC",
-        "Model": f"`{settings.llm_model}` on {endpoint}"
+    effort = (
+        f", reasoning effort `{settings.llm_reasoning_effort.strip()}`" if settings.llm_reasoning_effort.strip() else ""
+    )
+    meta = {"Date": f"{started:%Y-%m-%d %H:%M} UTC"}
+    if run_label():
+        meta["Run"] = run_label()
+    meta |= {
+        "Model": f"`{settings.llm_model}` on {endpoint}{effort}"
         if on_model
         else "`fake`: the deterministic compiler, not a model result",
         "Judge": judge_label,
+        "Prices": prices_label(settings),
+        "Retrieval": f"embeddings `{settings.embedding_provider}`, reranker `{settings.reranker}`",
         "Warehouse": f"`{copilot.engine.dialect.name}`, vector backend `{copilot.retriever.backend}`, as-of {copilot.as_of}",
         "Tracing": f"{copilot.tracer.name}, session `{session}`" if copilot.tracer.name != "none" else "off",
     }

@@ -127,8 +127,8 @@ def markdown_lines(summary: Mapping[str, Any]) -> list[str]:
     lines += [
         "",
         "Latency is wall-clock time for the whole question, database included. Tokens are what the endpoint "
-        "reported for the agents' model calls; embedding calls are not counted. Cost uses the prices in "
-        "`LLM_PRICE_INPUT_PER_MTOK` and `LLM_PRICE_OUTPUT_PER_MTOK`.",
+        "reported for the agents' model calls; embedding calls are not counted. Cost is those tokens at the prices "
+        "in `LLM_PRICE_INPUT_PER_MTOK` and `LLM_PRICE_OUTPUT_PER_MTOK`; cached-input discounts are not applied.",
     ]
     return lines
 

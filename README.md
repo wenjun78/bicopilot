@@ -63,7 +63,7 @@ path, not measured LLM accuracy, and nothing here is a claim of business impact.
 | LLM eval | `eval/llm_eval.py`, `evaluation.py` | The same questions through the real model: execution accuracy plus answer correctness, faithfulness and relevancy judged with DeepEval, with latency, tokens and cost -> `eval/llm_report.md`. Needs a key; no figures published yet |
 | Usage, latency, cost | `usage.py`, `perf.py` | Every question records its model calls, tokens and (once a price is set) cost. `python -m bicopilot.perf` and `/admin/api/performance` report p50/p95 latency, tokens and cost per question by answer path |
 | Tracing | `tracing.py` | Optional Langfuse: one trace per question, agent steps as spans, model calls as generations. Off unless the keys are set |
-| Tests | `tests/` | 92 tests: resolver, compiler, guard, tools, rerankers, Milvus store, cache, limits, fallback, console, masking, exports, attachments, admin analytics, graph, API, A2A, usage, latency report, tracing, evaluation. CI runs SQLite + Milvus Lite, Postgres + pgvector + Redis, and the DeepEval and Langfuse adapters |
+| Tests | `tests/` | 94 tests: resolver, compiler, guard, tools, rerankers, Milvus store, cache, limits, fallback, console, masking, exports, attachments, admin analytics, graph, API, A2A, usage, latency report, tracing, evaluation, report redaction. CI runs SQLite + Milvus Lite, Postgres + pgvector + Redis, and the DeepEval and Langfuse adapters |
 
 ![SQL console with schema browser](docs/console.png)
 
@@ -116,12 +116,15 @@ LLM_PROVIDER=openai LLM_API_KEY=... python eval/llm_eval.py               # all 
 
 The judge runs on the same endpoint and key, with the agents' request settings; `EVAL_JUDGE_MODEL` picks another
 model, which must accept `LLM_REASONING_EFFORT` as the agents' model does. The report says which model, which
-judge and when. The **LLM evaluation** workflow (Actions tab, started by hand) runs the same thing
-with the `LLM_API_KEY` repository secret and puts the report in the run summary.
+judge, which prices and when. The **LLM evaluation** workflow (Actions tab, started by hand) runs the same
+thing with the `LLM_API_KEY` repository secret. It puts the report in the run summary and pushes the report and
+the run log, with any credential removed (`eval/redact.py`), to a branch named `llm-eval-report/<run number>`;
+a pull request from that branch is how a run's figures reach `main`.
 
 **Latency, tokens and cost.** Every question records its model calls and tokens: `usage` in the `/chat`
 response, columns in `copilot_runs`. Set `LLM_PRICE_INPUT_PER_MTOK` and `LLM_PRICE_OUTPUT_PER_MTOK` (USD per
-million tokens) to get the cost too. `python -m bicopilot.perf --days 30` prints p50/p95 latency, tokens and cost
+million tokens) to get the cost too: those rates on every token, with no cached-input discount, so a provider
+that discounts cached input bills less. `python -m bicopilot.perf --days 30` prints p50/p95 latency, tokens and cost
 per question for each answer path (full agent path, fast path, deterministic compiler), `/admin/api/performance`
 serves the same figures, and the evaluation report includes them for its own run. Cache hits are counted and
 left out of the latency figures.
@@ -231,7 +234,7 @@ src/bicopilot/   config, db (versioned warehouse, COPY loads), semantic (resolve
 src/bicopilot/agents/  state, planner, sql_agent, analyst, graph (supervisor)
 agents/          reporting_agent.py (second agent, talks A2A)
 eval/            questions.jsonl, run.py (deterministic gate), llm_eval.py (model path, judged), export_demo.py
-tests/           92 tests
+tests/           94 tests
 web/             React UI (Vite): App, ResultView, MethodPanel, SqlConsole, DictionaryView, SchemaMap, ExportMenu.
                  web/dist is served by the API at /
 admin/           Authenticated analytics dashboard UI (HTML, CSS, JavaScript)

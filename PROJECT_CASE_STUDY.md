@@ -272,7 +272,7 @@ Key paths: [``service.py``](src/bicopilot/service.py), [``limits.py``](src/bicop
 - [``eval/questions.jsonl``](eval/questions.jsonl) contains **60** evaluation cases: **50 answered cases with reference SQL**, **5 clarification cases**, **3 refusals**, **1 greeting**, and **1 metadata/introductory answer**.
 - [``eval/run.py``](eval/run.py) executes the graph for each question and checks expected status. For cases with gold SQL, it compares generated SQL **result sets** with the reference query (including ordering where applicable).
 - CI runs a deterministic path with a passing threshold, and repeats tests with SQLite/in-memory vectors and PostgreSQL/pgvector/Redis configurations.
-- API, graph, semantic parsing, SQL guard, A2A surface, access control, SQL console, exports, warehouse bootstrap, fast path and method detail have test coverage (67 tests); these tests mainly run with the deterministic fake provider.
+- API, graph, semantic parsing, SQL guard, A2A surface, access control, SQL console, exports, warehouse bootstrap, fast path, method detail, usage accounting, tracing and the evaluation harness have test coverage (94 tests); these tests mainly run with the deterministic fake provider.
 
 ### What can and cannot be claimed
 

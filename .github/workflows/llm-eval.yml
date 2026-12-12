@@ -1,18 +1,21 @@
 name: LLM evaluation
 
 # Started by hand (Actions tab > LLM evaluation > Run workflow). Sends the evaluation questions through the
-# real model, has a judge model score the answers with DeepEval, and puts the report in the run summary.
+# real model and has a judge model score the answers with DeepEval. The report goes to three places: the run
+# summary, an artifact, and a branch named llm-eval-report/<run number> that holds the report and the run log
+# (open a pull request from that branch to put a run's figures on main).
 #
 # Needs the repository secret LLM_API_KEY. Everything else is optional:
+#   inputs     limit, metrics, min_exec, model, price_input, price_output (see below)
 #   variables  LLM_MODEL, LLM_BASE_URL, EVAL_JUDGE_MODEL, EMBEDDING_PROVIDER, RERANKER,
 #              LLM_PRICE_INPUT_PER_MTOK, LLM_PRICE_OUTPUT_PER_MTOK (USD per million tokens), LANGFUSE_BASE_URL
 #   secrets    LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY (traces the run in Langfuse)
-# A full run is several hundred model calls; the default is the first 10 questions.
+# A full run is several hundred model calls and can take over an hour; the default is the first 10 questions.
 on:
   workflow_dispatch:
     inputs:
       limit:
-        description: "Only the first N questions (empty = all 60)"
+        description: "Only the first N questions (all = all 60)"
         required: false
         default: "10"
       metrics:
@@ -23,25 +26,41 @@ on:
         description: "Fail below this execution accuracy (0-1)"
         required: false
         default: "0"
+      model:
+        description: "Model to evaluate (empty = variable LLM_MODEL, else gpt-5.6-sol as deployed)"
+        required: false
+        default: ""
+      price_input:
+        description: "USD per million input tokens (empty = variable LLM_PRICE_INPUT_PER_MTOK; neither = no cost figures)"
+        required: false
+        default: ""
+      price_output:
+        description: "USD per million output tokens (empty = variable LLM_PRICE_OUTPUT_PER_MTOK)"
+        required: false
+        default: ""
 
 permissions:
-  contents: read
+  contents: write  # only to push the report branch
+
+concurrency:
+  group: llm-eval
+  cancel-in-progress: false
 
 jobs:
   llm-eval:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     env:
       LLM_PROVIDER: openai
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-      LLM_MODEL: ${{ vars.LLM_MODEL || 'gpt-5.6-sol' }}
+      LLM_MODEL: ${{ inputs.model || vars.LLM_MODEL || 'gpt-5.6-sol' }}
       LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
       EVAL_JUDGE_MODEL: ${{ vars.EVAL_JUDGE_MODEL }}
       # Same retrieval settings as the deployed service (render.yaml) unless the variables say otherwise.
       EMBEDDING_PROVIDER: ${{ vars.EMBEDDING_PROVIDER || 'openai' }}
       RERANKER: ${{ vars.RERANKER || 'llm' }}
-      LLM_PRICE_INPUT_PER_MTOK: ${{ vars.LLM_PRICE_INPUT_PER_MTOK || '0' }}
-      LLM_PRICE_OUTPUT_PER_MTOK: ${{ vars.LLM_PRICE_OUTPUT_PER_MTOK || '0' }}
+      LLM_PRICE_INPUT_PER_MTOK: ${{ inputs.price_input || vars.LLM_PRICE_INPUT_PER_MTOK || '0' }}
+      LLM_PRICE_OUTPUT_PER_MTOK: ${{ inputs.price_output || vars.LLM_PRICE_OUTPUT_PER_MTOK || '0' }}
       LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
       LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
       LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL }}
@@ -52,24 +71,29 @@ jobs:
       MIN_EXEC: ${{ inputs.min_exec }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
       - name: Stop early without a key
         run: |
           if [ -z "$LLM_API_KEY" ]; then
             echo "::error::Add the repository secret LLM_API_KEY (Settings > Secrets and variables > Actions) first."
             exit 1
           fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
       - run: pip install -e ".[eval,trace]"
       - run: python data/build_olist.py
       - name: Evaluate the model path
         run: |
+          set -o pipefail
           args=()
-          if [ -n "$LIMIT" ]; then args+=(--limit "$LIMIT"); fi
+          case "$LIMIT" in
+            ""|all|0) ;;
+            *) args+=(--limit "$LIMIT") ;;
+          esac
           # shellcheck disable=SC2086  # METRICS is a space-separated list
-          python eval/llm_eval.py "${args[@]}" --metrics $METRICS --min-exec "${MIN_EXEC:-0}"
+          python eval/llm_eval.py "${args[@]}" --metrics ${METRICS:-correctness faithfulness relevancy} \
+            --min-exec "${MIN_EXEC:-0}" 2>&1 | tee eval/llm_eval.log
       - name: Report in the run summary
         if: always()
         run: |
@@ -83,3 +107,24 @@ jobs:
           path: |
             eval/llm_report.md
             eval/llm_report.json
+            eval/llm_eval.log
+      - name: Push the report and the log to a branch
+        if: always()
+        run: |
+          files=()
+          for f in eval/llm_report.md eval/llm_report.json eval/llm_eval.log; do
+            if [ -f "$f" ]; then files+=("$f"); fi
+          done
+          if [ "${#files[@]}" -eq 0 ]; then echo "Nothing to publish."; exit 0; fi
+          # A key never belongs in a committed file.
+          python eval/redact.py "${files[@]}"
+          git config user.name "wenjun78"
+          git config user.email "151641864+wenjun78@users.noreply.github.com"
+          branch="llm-eval-report/${GITHUB_RUN_NUMBER}"
+          if [ "${GITHUB_RUN_ATTEMPT:-1}" != "1" ]; then branch="${branch}-${GITHUB_RUN_ATTEMPT}"; fi
+          scope="${LIMIT:-all}"
+          if [ "$scope" = "0" ]; then scope="all"; fi
+          git checkout -b "$branch"
+          git add -f "${files[@]}"
+          git commit -m "LLM evaluation report: run ${GITHUB_RUN_NUMBER}, ${scope} questions, $(date -u +%Y-%m-%d)"
+          git push origin "$branch"

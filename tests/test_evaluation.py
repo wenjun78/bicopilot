@@ -22,6 +22,14 @@ from bicopilot.config import Settings
 EVAL_DIR = Path(__file__).resolve().parents[1] / "eval"
 
 
+def _script(name: str):
+    """A script in eval/ as a module (eval/ is not a package)."""
+    spec = importlib.util.spec_from_file_location(name, EVAL_DIR / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def _items(*ids: int) -> list[dict]:
     lines = (EVAL_DIR / "questions.jsonl").read_text(encoding="utf-8").splitlines()
     by_id = {item["id"]: item for item in (json.loads(line) for line in lines if line.strip())}
@@ -277,14 +285,16 @@ def test_cli_runs_on_the_deterministic_path_and_refuses_to_pretend(settings, cop
     monkeypatch.setenv("LLM_PROVIDER", "fake")
     monkeypatch.setenv("EMBEDDING_PROVIDER", "hash")
     monkeypatch.setenv("AS_OF_DATE", "2018-08-31")
-    spec = importlib.util.spec_from_file_location("llm_eval", EVAL_DIR / "llm_eval.py")
-    llm_eval = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(llm_eval)
+    for name in ("GITHUB_RUN_NUMBER", "LLM_PRICE_INPUT_PER_MTOK", "LLM_PRICE_OUTPUT_PER_MTOK"):
+        monkeypatch.delenv(name, raising=False)
+    llm_eval = _script("llm_eval")
 
     out = tmp_path / "llm_report.md"
     assert llm_eval.main(["--allow-fake", "--no-judge", "--only", "1", "3", "--out", str(out)]) == 0
     report = out.read_text(encoding="utf-8")
     assert "**Execution accuracy: 100.0%**" in report and "not a model result" in report
+    assert "- Prices: not configured" in report and "- Run:" not in report  # no price, and not a CI run
+    assert "- Retrieval: embeddings `hash`" in report
     assert json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))["summary"]["questions"] == 2
     assert "execution accuracy 100.0% on 2" in capsys.readouterr().out
 
@@ -292,3 +302,58 @@ def test_cli_runs_on_the_deterministic_path_and_refuses_to_pretend(settings, cop
     assert llm_eval.main(["--only", "1", "--out", str(out)]) == 2  # no model: nothing to evaluate
     assert llm_eval.main(["--allow-fake", "--only", "1", "--out", str(out)]) == 2  # a judge needs a model too
     assert "No model configured" in capsys.readouterr().err
+
+
+def test_report_header_names_the_prices_and_the_run():
+    llm_eval = _script("llm_eval")
+    assert "not configured" in llm_eval.prices_label(Settings(_env_file=None))
+    priced = Settings(_env_file=None, llm_price_input_per_mtok=4, llm_price_output_per_mtok=20)
+    label = llm_eval.prices_label(priced)
+    assert label.startswith("$4 in, $20 out per million tokens") and "cached-input discounts are not applied" in label
+    assert llm_eval.prices_label(Settings(_env_file=None, llm_price_input_per_mtok=0.075)).startswith(
+        "$0.075 in, $0 out"
+    )
+
+    assert llm_eval.run_label({}) is None  # a laptop run has no run to name
+    env = {
+        "GITHUB_RUN_NUMBER": "7",
+        "GITHUB_RUN_ID": "123",
+        "GITHUB_WORKFLOW": "LLM evaluation",
+        "GITHUB_SERVER_URL": "https://github.com",
+        "GITHUB_REPOSITORY": "wenjun78/bicopilot",
+        "GITHUB_SHA": "abcdef0123456789",
+    }
+    assert llm_eval.run_label(env) == (
+        "GitHub Actions, [LLM evaluation run 7](https://github.com/wenjun78/bicopilot/actions/runs/123), "
+        "commit `abcdef0`"
+    )
+    assert llm_eval.run_label({"GITHUB_RUN_NUMBER": "7", "GITHUB_RUN_ID": "123"}) == "GitHub Actions, workflow run 7"
+
+
+# ----- redaction before the report is committed ---------------------------------------------------------
+def test_redaction_removes_credentials_and_leaves_prose_alone(tmp_path, monkeypatch, capsys):
+    redact = _script("redact")
+    key = "abcd1234efgh5678ijkl"
+    env = {"LLM_API_KEY": key, "LANGFUSE_SECRET_KEY": "", "CACHE_URL": "memory"}
+    noisy = (
+        f"401 with key {key}. Incorrect API key provided: sk-proj-********************AbCd. "
+        "Langfuse pk-lf-0123456789abcdef. Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.payload-part"
+    )
+    clean = redact.redact(noisy, env)
+    assert key not in clean and "[LLM_API_KEY]" in clean
+    assert "sk-proj" not in clean and "pk-lf" not in clean and "eyJhbGci" not in clean
+    assert clean.count("[redacted key]") == 2 and "Bearer [redacted]" in clean
+
+    prose = "A risk-adjusted, task-oriented answer: ask-me-anything about sk-8, pk and memory use. | 0.92 | yes |"
+    assert redact.redact(prose, env) == prose  # ordinary words, an empty secret and a short value change nothing
+
+    path = tmp_path / "llm_eval.log"
+    path.write_text(noisy, encoding="utf-8")
+    untouched = tmp_path / "llm_report.md"
+    untouched.write_text(prose, encoding="utf-8")
+    monkeypatch.setenv("LLM_API_KEY", key)
+    assert redact.main([str(path), str(untouched)]) == 0
+    assert key not in path.read_text(encoding="utf-8") and untouched.read_text(encoding="utf-8") == prose
+    out = capsys.readouterr().out
+    assert "llm_eval.log: redacted" in out and "llm_report.md: clean" in out
+    assert redact.main([]) == 2

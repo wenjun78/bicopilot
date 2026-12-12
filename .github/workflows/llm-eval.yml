@@ -5,7 +5,7 @@ name: LLM evaluation
 # summary, an artifact, and a branch named llm-eval-report/<run number> that holds the report and the run log
 # (open a pull request from that branch to put a run's figures on main).
 #
-# Needs the repository secret LLM_API_KEY. Everything else is optional:
+# Needs the repository secret LLM_API_KEY (a secret named API is read as well). Everything else is optional:
 #   inputs     limit, metrics, min_exec, model, price_input, price_output (see below)
 #   variables  LLM_MODEL, LLM_BASE_URL, EVAL_JUDGE_MODEL, EMBEDDING_PROVIDER, RERANKER,
 #              LLM_PRICE_INPUT_PER_MTOK, LLM_PRICE_OUTPUT_PER_MTOK (USD per million tokens), LANGFUSE_BASE_URL

@@ -1,0 +1,24 @@
+name: Live deployment smoke test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/live-smoke.yml'
+      - 'scripts/check_live_queries.py'
+permissions:
+  contents: read
+concurrency:
+  group: live-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Verify live BI Copilot and compare answers to reference SQL
+        run: python scripts/check_live_queries.py

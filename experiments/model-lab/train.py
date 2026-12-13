@@ -40,8 +40,21 @@ def encode(tokenizer, item):
     return {"input_ids": ids, "attention_mask": torch.ones_like(ids), "labels": labels}
 
 
-def mean_loss(model, batches):
+def evaluation_mode(model):
     model.eval()
+    # CPU Linear4bit.eval() can permanently repack weights into an inference-only
+    # AVX512 layout. Keep just those linear modules in their training layout
+    # for comparable no-grad evaluation and subsequent gradient-based training.
+    # Linear layers have no dropout; all other model modules remain in eval mode.
+    import bitsandbytes as bnb
+
+    for module in model.modules():
+        if isinstance(module, bnb.nn.Linear4bit):
+            module.train()
+
+
+def mean_loss(model, batches):
+    evaluation_mode(model)
     with torch.no_grad():
         return sum(float(model(**batch).loss) for batch in batches) / len(batches)
 
@@ -122,7 +135,7 @@ def main():
         expected = model(**probe).logits.detach().clone()
     model.load_adapter(str(adapter), adapter_name="reloaded", is_trainable=False)
     model.set_adapter("reloaded")
-    model.eval()
+    evaluation_mode(model)
     with torch.no_grad():
         actual = model(**probe).logits
     diff = float((expected - actual).abs().max())

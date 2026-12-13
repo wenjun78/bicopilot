@@ -9,7 +9,7 @@ PDFs and screenshots as context, and role-based masking.
 "top 5 categories by revenue last quarter"
    -> planner  : metric=revenue, dimension=category, time=2018 Q2 ("last quarter" vs the as-of date 2018-08-31), top_n=5
    -> sql agent: describe_table(dim_product) -> validate_sql(...) -> SELECT p.category, SUM(oi.price) ... WHERE oi.status='delivered' AND d.year=2018 AND d.quarter=2 ... LIMIT 5
-   -> analyst  : "watches_gifts leads revenue at BRL 293,016 (26% of the 5 groups shown)."  + bar chart spec
+   -> analyst  : "The query returned 5 groups. Highest Revenue (GMV): watches_gifts (BRL 293,015.62); lowest: housewares (BRL 163,100.47)."  + bar chart spec
    -> critic   : pass
 ```
 
@@ -60,11 +60,12 @@ path, not measured LLM accuracy, and nothing here is a claim of business impact.
 | Fast path | `agents/planner.py`, `agents/sql_agent.py` | A question the layer fully explains skips the model for routing, planning, exploration, SQL and rerank; the model interprets and criticises only: two model calls instead of six or seven. One live trace took 14.3 s, before the last two calls were removed, against 30-40 s for the full path; not re-measured since |
 | UI | `web/` | React + Vite + Recharts, designed for external users: Chat (statement, method, chart, table, SQL, trace, downloads, open-in-console, paste/drop attachments), SQL console (aligned schema browser, history, explain, downloads), Data dictionary (join map, profiles, data-quality notes, search), analyst/viewer switch, light and dark, phone to desktop |
 | Eval | `eval/` | 60 questions with hand-written gold SQL over the real data; execution accuracy by tag -> `eval/report.md` |
-| LLM eval | `eval/llm_eval.py`, `evaluation.py` | The same questions through the real model: execution accuracy plus answer correctness, faithfulness and relevancy judged with DeepEval, with latency, tokens and cost -> `eval/llm_report.md`. Needs a key; one run is published, [below](#evaluate-trace-and-measure-the-model-path) |
+| LLM eval | `eval/llm_eval.py`, `evaluation.py` | The same questions through the real model: execution accuracy plus answer correctness, faithfulness and relevancy judged with DeepEval, with latency, tokens and cost -> `eval/llm_report.md`. Needs a key; two full runs are published, [below](#evaluate-trace-and-measure-the-model-path) |
+| Grounded answers | `agents/grounded.py` | The figures, group names, extremes and chart of an answer are rendered from the returned rows with the metric's own units; the model's prose is not presented as fact. SQL compiled from a fully resolved plan is final: the critic can send model-written SQL back for repair, not the compiler's |
 | Usage, latency, cost | `usage.py`, `perf.py` | Every question records its model calls, tokens and (once a price is set) cost. `python -m bicopilot.perf` and `/admin/api/performance` report p50/p95 latency, tokens and cost per question by answer path |
 | Tracing | `tracing.py`, `deploy/langfuse/` | Optional Langfuse: one trace per question, agent steps as spans, model calls as generations. Off unless the keys are set. `deploy/langfuse/` runs Langfuse itself with Docker Compose; CI starts it on every push, asks questions with tracing on and reads each trace back through Langfuse's API, step for step ([details](deploy/langfuse/README.md)) |
 | Kubernetes | `deploy/k8s/` | Two API replicas behind a Service with one shared Redis cache: probes on `/healthz`, a rolling update that never drops below two ready pods, non-root pods, a disruption budget. CI applies the manifests to a kind cluster on every push and checks that the replicas share the cache and that a rolling restart loses no request ([details](deploy/k8s/README.md)) |
-| Tests | `tests/` | 94 tests: resolver, compiler, guard, tools, rerankers, Milvus store, cache, limits, fallback, console, masking, exports, attachments, admin analytics, graph, API, A2A, usage, latency report, tracing, evaluation, report redaction. CI runs SQLite + Milvus Lite, Postgres + pgvector + Redis, and the DeepEval and Langfuse adapters; separate jobs check the Kubernetes manifests and the self-hosted Langfuse |
+| Tests | `tests/` | 103 tests: resolver, compiler, guard, tools, rerankers, Milvus store, cache, limits, fallback, console, masking, exports, attachments, admin analytics, graph, API, A2A, usage, latency report, tracing, evaluation, report redaction, grounded answers (a stand-in model that invents figures and insists on rewriting SQL). CI runs SQLite + Milvus Lite, Postgres + pgvector + Redis, and the DeepEval and Langfuse adapters; separate jobs check the Kubernetes manifests and the self-hosted Langfuse |
 
 ![SQL console with schema browser](docs/console.png)
 
@@ -101,28 +102,38 @@ python eval/export_demo.py   # pre-compute the static demo bundle (web/public/de
 
 ## Evaluate, trace and measure the model path
 
-`make eval` proves the compiler. The three tools below measure the model path. One run is published, and the
-figures here are that run's and no more: `gpt-5.6-sol` at reasoning effort `low`, judged by the same model, on a
-GitHub Actions runner against the SQLite warehouse ([LLM evaluation run 4](https://github.com/wenjun78/bicopilot/actions/runs/48918388804),
-12 December 2026). The report is [`eval/llm_report.md`](eval/llm_report.md); the per-question data and the run
-log are on the branch `llm-eval-report/4`.
+`make eval` proves the compiler. The three tools below measure the model path. Two full runs are published.
+Both used `gpt-5.6-sol` at reasoning effort `low`, judged by the same model, on a GitHub Actions runner against
+the SQLite warehouse, with the same questions, gold SQL and scoring:
+[LLM evaluation run 4](https://github.com/wenjun78/bicopilot/actions/runs/48918388804) (12 December 2026) and
+[run 6](https://github.com/wenjun78/bicopilot/actions/runs/49116234642) (13 December 2026, after the change
+described under the table). The report in [`eval/llm_report.md`](eval/llm_report.md) is run 6's; each run's
+per-question data and log are on its branch, `llm-eval-report/4` and `llm-eval-report/6`.
 
-| Measure | Run 4 |
-|---|---|
-| Execution accuracy, 50 gold-SQL questions | 88% (44 of 50) |
-| Status accuracy, 60 questions (answer, clarify, refuse, greet, meta) | 100% |
-| Answer correctness, judged against the gold rows (G-Eval) | 0.82 mean; 66% at 0.70 or above |
-| Faithfulness to the returned rows | 0.99 mean; 100% at 0.70 or above |
-| Answer relevancy | 0.94 mean; 96% at 0.70 or above |
-| Latency per question | p50 5.8 s, p95 16.9 s |
-| Model cost per question | $0.031 at $5 in / $30 out per million tokens: 2.7 calls, 2,661 tokens in, 595 out |
+| Measure | Run 4 | Run 6 |
+|---|---|---|
+| Execution accuracy, 50 gold-SQL questions | 88% (44 of 50) | 100% (50 of 50) |
+| Status accuracy, 60 questions (answer, clarify, refuse, greet, meta) | 100% | 100% |
+| Answer correctness, judged against the gold rows (G-Eval) | 0.82 mean; 66% at 0.70 or above | 0.97 mean; 94% at 0.70 or above |
+| Faithfulness to the returned rows | 0.99 mean; 100% at 0.70 or above | 0.98 mean; 98% at 0.70 or above |
+| Answer relevancy | 0.94 mean; 96% at 0.70 or above | 0.99 mean; 100% at 0.70 or above |
+| Questions that needed a repair loop | 17 | 0 |
+| Latency per question | p50 5.8 s, p95 16.9 s | p50 4.5 s, p95 7.4 s |
+| Model cost per question, at $5 in / $30 out per million tokens | $0.031: 2.7 calls, 2,661 tokens in, 595 out | $0.018: 1.9 calls, 1,714 tokens in, 302 out |
 
-What the run shows beyond the totals. All six execution misses came after a repair loop: four returned the gold
-rows in the opposite order (a time series newest-first), and two computed a different value for an order-grain
-metric sliced by an item-grain dimension. The answer-correctness judge reads the answer text only, so an answer
-that summarises a 27-row table scores low even when the table returned with it matches the gold rows. Tracing
-was off in run 4 (a later, smaller run was traced: see Tracing below), and the latency is a CI runner's, not
-the live service's.
+What changed between the runs. In run 4 all six execution misses came after a repair loop: the critic asked for
+a revision of SQL the compiler had produced, and the model's rewrite returned a time series newest-first (four
+questions) or changed the grain of a metric (two). Since
+[pull request 8](https://github.com/wenjun78/bicopilot/pull/8), SQL compiled from a fully resolved plan is
+final; the critic can still send model-written SQL back for repair. The figures, group names and chart of an
+answer are now rendered from the returned rows (`agents/grounded.py`) instead of being taken from the model's
+prose, which is what moved answer correctness: in run 4 a prose summary of a 27-row table scored low even when
+the table beside it matched the gold rows.
+
+How to read the 100%. All 50 gold-SQL questions resolve on the fast path, so in run 6 their SQL is the
+compiler's, and the compiler is developed against these same questions (`make eval`). The figure shows that the
+model path no longer damages a correct query. It does not measure the model writing SQL, and there is no
+held-out question set yet. Latency is a CI runner's, not the live service's.
 
 **Judged evaluation.** `eval/llm_eval.py` sends the 60 questions through the configured model, compares each
 result set with the gold SQL, and has a judge model score the answer text with
@@ -165,13 +176,22 @@ repository has no Langfuse secrets, so its report can set what Langfuse recorded
 model calls and tokens. It is a test instance, not a production deployment;
 [deploy/langfuse/README.md](deploy/langfuse/README.md) has the details.
 
-One real-model run has been traced this way: [LLM evaluation run 5](https://github.com/wenjun78/bicopilot/actions/runs/49110411006)
-(13 December 2026) sent the first 10 questions through `gpt-5.6-sol` into a Langfuse 4.97.0 started inside the
-job. Read back through Langfuse's API: 10 traces, 626 observations and 32 model calls with 25,636 tokens in and
-4,743 out, the same calls and tokens the copilot counted itself. Langfuse priced those calls at $0.2794 from
-its own price table; the run's own figure, at $5 in and $30 out per million tokens, is $0.2705. The report and
-the log are on the branch `llm-eval-report/5`. That run had no judge and only 10 questions, so run 4 above
-remains the published evaluation.
+Two real-model runs have been traced this way, each into a Langfuse 4.97.0 started inside the job, and in both
+Langfuse returned the same model calls and tokens the copilot counted itself:
+
+| | Run 5 (first 10 questions, no judge) | Run 6 (all 60 questions) |
+|---|---|---|
+| Traces | 10 | 60 |
+| Observations | 626 | 2,450 |
+| Model calls | 32 | 113 |
+| Tokens in / out | 25,636 / 4,743 | 102,855 / 18,107 |
+| Cost of those calls, as Langfuse priced them | $0.2794 | $1.0297 |
+| The same calls at $5 in and $30 out per million tokens | $0.2705 | $1.0575 |
+
+[Run 5](https://github.com/wenjun78/bicopilot/actions/runs/49110411006) and
+[run 6](https://github.com/wenjun78/bicopilot/actions/runs/49116234642) are both from 13 December 2026; their
+reports and logs are on the branches `llm-eval-report/5` and `llm-eval-report/6`. The judge's calls are not
+traced.
 
 ## How a question flows
 
@@ -235,7 +255,8 @@ critic's verdict.
   share all three.
 - **The deterministic path is the test oracle.** 60 questions have hand-written gold SQL; the eval compares
   *result sets*. The repository reports 100% deterministic execution accuracy on its 50 gold-SQL cases; real-model
-  accuracy is a separate run (`eval/llm_eval.py`): 88% on the same 50 in the one published run.
+  accuracy is a separate run (`eval/llm_eval.py`): 88% on the same 50 in run 4 and 100% in run 6, once compiled
+  SQL was protected from the critic's rewrites.
 - **A2A as a first-class surface.** `reporting_agent.py` has no database access; it only has the Agent Card.
 
 ## Deploy
@@ -275,10 +296,10 @@ src/bicopilot/   config, db (versioned warehouse, COPY loads), semantic (resolve
                  dictionary, retrieval, rerank, tools, cache, limits, access, export, attachments, sqlguard, llm,
                  prompts, service, api, a2a, analytics, usage (tokens, cost), perf (latency report),
                  tracing (Langfuse), evaluation (result comparison, DeepEval scoring, report)
-src/bicopilot/agents/  state, planner, sql_agent, analyst, graph (supervisor)
+src/bicopilot/agents/  state, planner, sql_agent, analyst, grounded (answers from rows), graph (supervisor)
 agents/          reporting_agent.py (second agent, talks A2A)
 eval/            questions.jsonl, run.py (deterministic gate), llm_eval.py (model path, judged), export_demo.py
-tests/           94 tests
+tests/           103 tests
 web/             React UI (Vite): App, ResultView, MethodPanel, SqlConsole, DictionaryView, SchemaMap, ExportMenu.
                  web/dist is served by the API at /
 admin/           Authenticated analytics dashboard UI (HTML, CSS, JavaScript)

@@ -15,9 +15,6 @@ name: LLM evaluation
 # returned for the run, beside the run's own count of model calls and tokens. trace=off skips all of it.
 # A full run is several hundred model calls and can take over an hour; the default is the first 10 questions.
 on:
-  push:
-    branches: [quality/sql-grounding]
-    paths: ['.github/quality-eval-request.txt']
   workflow_dispatch:
     inputs:
       limit:
@@ -70,8 +67,8 @@ jobs:
       # Same retrieval settings as the deployed service (render.yaml) unless the variables say otherwise.
       EMBEDDING_PROVIDER: ${{ vars.EMBEDDING_PROVIDER || 'openai' }}
       RERANKER: ${{ vars.RERANKER || 'llm' }}
-      LLM_PRICE_INPUT_PER_MTOK: ${{ github.event_name == 'push' && '5' || inputs.price_input || vars.LLM_PRICE_INPUT_PER_MTOK || '0' }}
-      LLM_PRICE_OUTPUT_PER_MTOK: ${{ github.event_name == 'push' && '30' || inputs.price_output || vars.LLM_PRICE_OUTPUT_PER_MTOK || '0' }}
+      LLM_PRICE_INPUT_PER_MTOK: ${{ inputs.price_input || vars.LLM_PRICE_INPUT_PER_MTOK || '0' }}
+      LLM_PRICE_OUTPUT_PER_MTOK: ${{ inputs.price_output || vars.LLM_PRICE_OUTPUT_PER_MTOK || '0' }}
       # The step "Choose where the traces go" turns these into LANGFUSE_PUBLIC_KEY and the rest.
       PROJECT_LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
       PROJECT_LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
@@ -96,12 +93,6 @@ jobs:
           cache: pip
       - run: pip install -e ".[eval,trace]"
       - run: python data/build_olist.py
-      - name: Regression benchmark for the six previously failing queries
-        if: github.event_name == 'push'
-        run: |
-          set -o pipefail
-          LANGFUSE_PUBLIC_KEY='' LANGFUSE_SECRET_KEY='' python eval/llm_eval.py --only 17 30 38 39 42 43 --no-judge --min-exec 1 --out /tmp/quality-regression.md 2>&1 | tee /tmp/quality-regression.log
-          cat /tmp/quality-regression.md >> "$GITHUB_STEP_SUMMARY"
       - name: Choose where the traces go
         run: |
           if [ "${TRACE:-auto}" = "off" ]; then

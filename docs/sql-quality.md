@@ -10,3 +10,5 @@ Changes:
 - Six adversarial regression tests simulate a model that invents numbers and insists on changing SQL. Extra tests cover nulls, units and comparisons.
 
 Validation: unchanged questions, gold SQL, execution comparison and DeepEval criteria. The focused real-model regression and the full 60-question run are separate from the December 12 baseline. Do not claim improved metrics before these runs complete; the target cases are development regressions, not a new unseen holdout.
+
+Outcome: [LLM evaluation run 6](https://github.com/wenjun78/bicopilot/actions/runs/49116234642) (13 December 2026, all 60 questions, `gpt-5.6-sol`) scored 50/50 strict execution, 0.97 judged correctness, 0.98 faithfulness and 0.99 relevancy with no repair loop; the report is `eval/llm_report.md`. All 50 gold-SQL cases resolve to compiled SQL, so this shows the model path no longer damages a correct query, not that the model writes correct SQL.

@@ -75,9 +75,16 @@ def build_sql_agent(rt: Runtime):
         except ValueError as exc:
             draft_sql, draft_notes = "", [str(exc)]
         hint = state.get("critic_hint", "")
-        if state.get("fast_path") and draft_sql and not attempts and not hint:
+        # Only a complete, confidently resolved compiler contract is authoritative.
+        # Item-grain pivots and the compiled comparison period note are intentional, not errors.
+        authoritative = all(
+            note.startswith(("order-level metric evaluated at item grain", "YOY:", "QOQ:"))
+            for note in draft_notes
+        )
+        if state.get("fast_path") and draft_sql and authoritative and not attempts and not hint:
             return {
                 "sql": draft_sql,
+                "compiler_authoritative": True,
                 "trace": trace_event(
                     state,
                     "sql.write",
@@ -117,6 +124,7 @@ def build_sql_agent(rt: Runtime):
         )
         return {
             "sql": out.sql,
+            "compiler_authoritative": False,
             "trace": trace_event(state, "sql.write", started, attempt=len(attempts) + 1, rationale=out.rationale[:200]),
         }
 

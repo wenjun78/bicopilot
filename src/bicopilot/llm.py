@@ -228,9 +228,7 @@ class FakeLLM(LLM):
             return context["draft_plan"]  # the resolver's plan is the fake planner's plan
         if schema is SqlOut:
             plan: Plan = context["plan"]
-            if context.get("error") or context.get("hint"):
-                # one deterministic "repair": drop the time filter if the first attempt failed or the critic objected
-                plan = plan.model_copy(update={"time": None})
+            # Never silently broaden the requested time window when a query fails.
             sql, notes = self.semantic.compile_sql(plan)
             return SqlOut(sql=sql, rationale="compiled from the semantic layer", assumptions=notes)  # type: ignore[return-value]
         if schema is AnalysisOut:
@@ -240,9 +238,7 @@ class FakeLLM(LLM):
             out.method = self.method_sentence(plan)
             return out  # type: ignore[return-value]
         if schema is CriticOut:  # noqa: SIM102 - keep the branches parallel
-            rows = context.get("row_count", 0)
-            if rows == 0 and not context.get("critic_looped"):
-                return CriticOut(verdict="revise", reason="query returned no rows", fix_hint="loosen the time filter")  # type: ignore[return-value]
+            # Empty results can be valid; the no-key provider must not broaden the request.
             return CriticOut(verdict="pass")  # type: ignore[return-value]
         raise NotImplementedError(schema.__name__)
 

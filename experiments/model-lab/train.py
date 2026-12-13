@@ -76,6 +76,9 @@ def main():
                    for m in quantized), "NF4 weights not initialized"
         assert all(m.weight.quant_state.nested for m in quantized), "Double quantization not active"
         base = prepare_model_for_kbit_training(base, use_gradient_checkpointing=False)
+        # The embedding outputs, not their frozen weights, need gradients on the CPU
+        # training path; otherwise bitsandbytes may select an inference-only GEMM path.
+        base.enable_input_require_grads()
     base.config.use_cache = False
     model = get_peft_model(base, LoraConfig(
         r=4, lora_alpha=8, lora_dropout=0.0, target_modules=["q_proj", "v_proj"],

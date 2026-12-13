@@ -113,8 +113,11 @@ class OpenAILLM(LLM):
             ChatOpenAI(**{**kwargs, "reasoning_effort": "none"}) if "reasoning_effort" in kwargs else self.client
         )
         self.last_usage: dict[str, int] = {}
+        self.vllm_guided_json = settings.llm_vllm_guided_json
 
     def structured(self, task: str, schema: type[T], system: str, user: str, context: dict[str, Any]) -> T:
+        if self.vllm_guided_json:
+            return self._guided_structured(task, schema, system, user, context)
         runnable = self.client.with_structured_output(schema, include_raw=True)
         out = runnable.invoke([("system", system), ("user", user)])
         raw = out.get("raw")
@@ -125,6 +128,72 @@ class OpenAILLM(LLM):
         if parsed is None:
             raise RuntimeError(f"model returned no parseable {schema.__name__}: {out.get('parsing_error')}")
         return parsed
+
+    def _guided_structured(
+        self, task: str, schema: type[T], system: str, user: str, context: dict[str, Any]
+    ) -> T:
+        """vLLM grammar-constrained output, with explicit completion budgets and one validation retry.
+
+        The raw Chat Completions response is validated here instead of relying on SDK auto-parsing,
+        so malformed/truncated generations are accounted for and can be retried. Never switch providers.
+        """
+        import json
+
+        compact = task == "analyze" and schema is AnalysisOut and context.get("compiler_authoritative")
+        contract = schema.model_json_schema()
+        if compact:
+            # The authoritative graph already computes the displayed facts, chart, caveats and method.
+            # Request a real analytical sentence, but avoid generating fields the graph will replace.
+            contract = {
+                "type": "object",
+                "properties": {"summary": {"type": "string", "minLength": 1, "maxLength": 240}},
+                "required": ["summary"],
+                "additionalProperties": False,
+            }
+            system = (
+                "You are BI Copilot's analyst. Given the question, governed SQL and actual result rows, "
+                "write one short factual sentence answering the question. No speculation. "
+                "Return exactly a JSON object with a single summary field."
+            )
+        else:
+            def close_objects(value):
+                if isinstance(value, dict):
+                    if value.get("type") == "object" and "properties" in value:
+                        value["additionalProperties"] = False
+                    for child in value.values():
+                        close_objects(child)
+                elif isinstance(value, list):
+                    for child in value:
+                        close_objects(child)
+
+            close_objects(contract)
+        instruction = (
+            "\nReturn only one JSON object matching this schema. Keep strings short and omit unnecessary "
+            "optional fields. Never repeat the input plan.\n" + json.dumps(contract, separators=(",", ":"))
+        )
+        last_error = ""
+        for attempt, budget in enumerate((384, 768)):
+            retry = (
+                "\nThe previous response was incomplete or invalid. Produce a shorter complete JSON object now."
+                if attempt
+                else ""
+            )
+            raw = self.client.bind(
+                extra_body={"structured_outputs": {"json": contract}}, max_tokens=budget
+            ).invoke([("system", system + instruction + retry), ("user", user)])
+            record(raw)
+            usage = getattr(raw, "usage_metadata", None) or {}
+            self.last_usage = {"input": usage.get("input_tokens", 0), "output": usage.get("output_tokens", 0)}
+            try:
+                if (getattr(raw, "response_metadata", None) or {}).get("finish_reason") == "length":
+                    raise ValueError("completion token budget exhausted")
+                value = schema.model_validate_json(raw.content)
+                if compact and (not value.summary.strip() or len(value.summary) > 240):
+                    raise ValueError("invalid compact summary length")
+                return value
+            except (ValueError, TypeError) as exc:
+                last_error = str(exc).splitlines()[0]
+        raise RuntimeError(f"vLLM failed to produce valid {schema.__name__} after two attempts: {last_error}")
 
     def react(
         self, system: str, user: str, tools: list[Any], max_steps: int, context: dict[str, Any]

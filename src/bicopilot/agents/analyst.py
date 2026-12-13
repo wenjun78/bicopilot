@@ -37,7 +37,13 @@ def build_analyst(rt: Runtime):
             AnalysisOut,
             ANALYST_SYSTEM.format(currency=rt.semantic.spec.get("currency", "BRL")),
             user,
-            {"plan": plan, "columns": columns, "rows": rows, "row_count": state.get("row_count", 0)},
+            {
+                "plan": plan,
+                "columns": columns,
+                "rows": rows,
+                "row_count": state.get("row_count", 0),
+                "compiler_authoritative": bool(state.get("compiler_authoritative")),
+            },
         )
         # Render the displayed figures, rankings and chart directly from the executed rows.
         facts = grounded_result(rt.semantic, plan, columns, rows)

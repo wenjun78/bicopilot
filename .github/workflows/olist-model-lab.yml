@@ -1,0 +1,60 @@
+name: BI Copilot Olist adapter and serving benchmark
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/olist-peft-vllm]
+    paths:
+      - 'experiments/olist-model-lab/**'
+      - '.github/workflows/olist-model-lab.yml'
+permissions:
+  contents: read
+jobs:
+  adapt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [lora, qlora]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install training and BI Copilot dependencies
+        run: |
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e . transformers==4.57.3 peft==0.18.0 accelerate==1.12.0 bitsandbytes==0.50.0
+      - name: Build actual Olist warehouse
+        run: python data/build_olist.py
+      - name: Train and compare real SQL results before and after adaptation
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          TOKENIZERS_PARALLELISM: 'false'
+          OMP_NUM_THREADS: '4'
+        run: python experiments/olist-model-lab/train.py --mode ${{ matrix.mode }}
+      - name: Start trained LoRA checkpoint on real CPU vLLM
+        if: matrix.mode == 'lora'
+        run: |
+          docker pull vllm/vllm-openai-cpu:v0.21.0-x86_64
+          docker run -d --name olist-lab --security-opt seccomp=unconfined --cap-add SYS_NICE --shm-size=4g -p 127.0.0.1:8000:8000 \
+            -v "$PWD/model-lab-results/olist-lora-merged:/model:ro" \
+            -e VLLM_CPU_KVCACHE_SPACE=1 -e VLLM_CPU_OMP_THREADS_BIND=nobind -e OMP_NUM_THREADS=2 \
+            vllm/vllm-openai-cpu:v0.21.0-x86_64 /model --served-model-name bicopilot-olist-lora \
+            --dtype float32 --max-model-len 4096 --max-num-seqs 4 --max-num-batched-tokens 4096 --enable-prefix-caching --enforce-eager
+      - name: Test trained checkpoint against real Olist data and native BI Copilot graph
+        if: matrix.mode == 'lora'
+        run: python experiments/olist-model-lab/serve.py
+      - name: Publish measurements and server logs
+        if: always()
+        run: |
+          docker logs olist-lab || true
+          for report in model-lab-results/*.json; do
+            if test -f "$report"; then
+              echo "### $(basename "$report")" >> "$GITHUB_STEP_SUMMARY"
+              echo '```json' >> "$GITHUB_STEP_SUMMARY"
+              cat "$report" >> "$GITHUB_STEP_SUMMARY"
+              echo '```' >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          docker rm -f olist-lab || true

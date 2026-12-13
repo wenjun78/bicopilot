@@ -1,8 +1,8 @@
-name: BI Copilot vLLM structured-output retest
+name: BI Copilot model lab (verification run)
 on:
   workflow_dispatch:
   push:
-    branches: [experiment/olist-vllm-structured]
+    branches: [claude/verify-model-lab]
     paths:
       - 'experiments/olist-model-lab/**'
       - '.github/workflows/olist-model-lab.yml'
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [lora]
+        mode: [lora, qlora]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -60,3 +60,6 @@ jobs:
             fi
           done
           docker rm -f olist-lab || true
+      - name: Publish the key figures as annotations
+        if: always()
+        run: python experiments/olist-model-lab/annotate.py

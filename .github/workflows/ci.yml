@@ -116,9 +116,7 @@ jobs:
       - uses: helm/kind-action@v1
         with:
           cluster_name: bicopilot
-      # Redis is pulled by the runner and handed to the cluster, so the kind node never pulls from Docker Hub.
-      - run: docker pull redis:7-alpine
-      - run: kind load docker-image bicopilot:local redis:7-alpine --name bicopilot
+      - run: kind load docker-image bicopilot:local --name bicopilot
       - run: kubectl apply -k deploy/k8s
       - name: Two replicas share a cache and survive a rolling restart
         run: bash deploy/k8s/check.sh

@@ -99,6 +99,26 @@ def test_a_run_scores_the_answers_and_reports_them(copilot):
     )
     assert "## Latency, tokens and cost" in report and "## Execution accuracy by tag" in report
     assert "| 1 | total revenue 2017 | answered | answered | yes | 0.90 | 0.50 | 1.00 |" in report
+    assert "## Tracing" not in report  # only a traced run has the section
+
+    own = {"questions": 5, "model_calls": 12, "input_tokens": 30100, "output_tokens": 2400}
+    held = {"traces": 5, "observations": 140, "cost_usd": 0.2225, "models": ["m"]} | {
+        k: v for k, v in own.items() if k != "questions"
+    }
+    tracing = {"session": "eval-test", "environment": "eval", "server": "localhost:3000", "version": "4.97.0"}
+    summary["tracing"] = tracing | {"own": own, "langfuse": held}
+    traced = ev.render_report(cases, summary, {"Model": "`fake`"})
+    assert "- Langfuse 4.97.0 at `localhost:3000` (self-hosted, started beside this evaluation), session" in traced
+    assert "5 traces, 140 observations, 12 model calls, 30,100 tokens in, 2,400 tokens out" in traced
+    assert "- This run's own count: 5 questions, 12 model calls, 30,100 tokens in, 2,400 tokens out" in traced
+    assert "- The two counts of model calls and tokens agree." in traced and "priced those calls: $0.2225" in traced
+    summary["tracing"] = tracing | {"own": own, "langfuse": held | {"output_tokens": 2000, "cost_usd": None}}
+    differing = ev.render_report(cases, summary, {"Model": "`fake`"})
+    assert "- The two counts differ" in differing and "priced those calls" not in differing
+    summary["tracing"] = tracing | {"server": "cloud.langfuse.com", "own": own, "error": "URLError: timed out"}
+    unread = ev.render_report(cases, summary, {"Model": "`fake`"})
+    assert "at `cloud.langfuse.com`, session" in unread and "could not be read back: URLError: timed out" in unread
+    del summary["tracing"]
 
     data = ev.to_json(cases, summary, {"Model": "fake"})
     json.dumps(data, default=str)  # serialisable as written

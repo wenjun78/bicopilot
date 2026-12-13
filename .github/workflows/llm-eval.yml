@@ -6,10 +6,13 @@ name: LLM evaluation
 # (open a pull request from that branch to put a run's figures on main).
 #
 # Needs the repository secret LLM_API_KEY (a secret named API is read as well). Everything else is optional:
-#   inputs     limit, metrics, min_exec, model, price_input, price_output (see below)
+#   inputs     limit, metrics, min_exec, model, price_input, price_output, trace (see below)
 #   variables  LLM_MODEL, LLM_BASE_URL, EVAL_JUDGE_MODEL, EMBEDDING_PROVIDER, RERANKER,
 #              LLM_PRICE_INPUT_PER_MTOK, LLM_PRICE_OUTPUT_PER_MTOK (USD per million tokens), LANGFUSE_BASE_URL
-#   secrets    LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY (traces the run in Langfuse)
+#   secrets    LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY (a Langfuse project to trace the run into)
+# Every run is traced. With the two Langfuse secrets the traces go to that project; without them the job
+# starts its own Langfuse (deploy/langfuse) and traces into it. Either way the report ends with what Langfuse
+# returned for the run, beside the run's own count of model calls and tokens. trace=off skips all of it.
 # A full run is several hundred model calls and can take over an hour; the default is the first 10 questions.
 on:
   workflow_dispatch:
@@ -19,7 +22,7 @@ on:
         required: false
         default: "10"
       metrics:
-        description: "Judged metrics, space separated"
+        description: "Judged metrics, space separated (none = no judge: accuracy, latency, cost and traces only)"
         required: false
         default: "correctness faithfulness relevancy"
       min_exec:
@@ -38,6 +41,10 @@ on:
         description: "USD per million output tokens (empty = variable LLM_PRICE_OUTPUT_PER_MTOK)"
         required: false
         default: ""
+      trace:
+        description: "Tracing: auto (the Langfuse project of the secrets, else a Langfuse started in this job) or off"
+        required: false
+        default: "auto"
 
 permissions:
   contents: write  # only to push the report branch
@@ -62,10 +69,12 @@ jobs:
       RERANKER: ${{ vars.RERANKER || 'llm' }}
       LLM_PRICE_INPUT_PER_MTOK: ${{ inputs.price_input || vars.LLM_PRICE_INPUT_PER_MTOK || '0' }}
       LLM_PRICE_OUTPUT_PER_MTOK: ${{ inputs.price_output || vars.LLM_PRICE_OUTPUT_PER_MTOK || '0' }}
-      LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
-      LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
-      LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL }}
+      # The step "Choose where the traces go" turns these into LANGFUSE_PUBLIC_KEY and the rest.
+      PROJECT_LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+      PROJECT_LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+      PROJECT_LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL }}
       LANGFUSE_ENVIRONMENT: eval
+      TRACE: ${{ inputs.trace }}
       DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
       LIMIT: ${{ inputs.limit }}
       METRICS: ${{ inputs.metrics }}
@@ -84,6 +93,21 @@ jobs:
           cache: pip
       - run: pip install -e ".[eval,trace]"
       - run: python data/build_olist.py
+      - name: Choose where the traces go
+        run: |
+          if [ "${TRACE:-auto}" = "off" ]; then
+            echo "Tracing is off for this run."
+          elif [ -n "$PROJECT_LANGFUSE_PUBLIC_KEY" ] && [ -n "$PROJECT_LANGFUSE_SECRET_KEY" ]; then
+            {
+              echo "LANGFUSE_PUBLIC_KEY=$PROJECT_LANGFUSE_PUBLIC_KEY"
+              echo "LANGFUSE_SECRET_KEY=$PROJECT_LANGFUSE_SECRET_KEY"
+              echo "LANGFUSE_BASE_URL=$PROJECT_LANGFUSE_BASE_URL"
+            } >> "$GITHUB_ENV"
+            echo "::notice title=Tracing::into the Langfuse project of the repository secrets"
+          else
+            # No project keys: a Langfuse of this job's own. It fails here, before any model call is paid for.
+            bash deploy/langfuse/up.sh
+          fi
       - name: Evaluate the model path
         run: |
           set -o pipefail
@@ -92,9 +116,16 @@ jobs:
             ""|all|0) ;;
             *) args+=(--limit "$LIMIT") ;;
           esac
-          # shellcheck disable=SC2086  # METRICS is a space-separated list
-          python eval/llm_eval.py "${args[@]}" --metrics ${METRICS:-correctness faithfulness relevancy} \
-            --min-exec "${MIN_EXEC:-0}" 2>&1 | tee eval/llm_eval.log
+          if [ "${METRICS:-}" = "none" ]; then
+            args+=(--no-judge)
+          else
+            # shellcheck disable=SC2206  # METRICS is a space-separated list
+            args+=(--metrics ${METRICS:-correctness faithfulness relevancy})
+          fi
+          python eval/llm_eval.py "${args[@]}" --min-exec "${MIN_EXEC:-0}" 2>&1 | tee eval/llm_eval.log
+      - name: Langfuse state when something failed
+        if: failure()
+        run: bash deploy/langfuse/up.sh --diagnose
       - name: Report in the run summary
         if: always()
         run: |

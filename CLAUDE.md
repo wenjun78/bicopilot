@@ -10,8 +10,8 @@ portfolio links to. `wenjun78/bi-copilot` is the legacy repository; do not push 
 - Every change: `ruff format . && ruff check . && pytest && python eval/run.py --min 0.9`.
 - Keep the zero-infra path working: no API key, no Docker, no Postgres must still answer questions.
 - Langfuse (`trace` extra, `tracing.py`) and DeepEval (`eval` extra, `evaluation.py`) are optional: import them
-  inside the functions that need them, never at module level. Their tests use a disabled exporter and a
-  stand-in judge, so they need no key; the CI job `adapters` runs them with both extras installed.
+  inside the functions that need them, never at module level. Their tests keep the spans in memory and use a
+  stand-in judge, so they need no key and no network; the CI job `adapters` runs them with both extras installed.
 - No model-path figure (accuracy, judged scores, latency, cost) goes into the README or the case study unless
   it comes from a report `eval/llm_eval.py` or `python -m bicopilot.perf` actually produced; say which run.
 - Copyright is credited as "wjun78" (LICENSE). Commits are authored as `wenjun78 <151641864+wenjun78@users.noreply.github.com>`
@@ -19,6 +19,11 @@ portfolio links to. `wenjun78/bi-copilot` is the legacy repository; do not push 
 - `deploy/k8s/` is applied to a kind cluster by the CI job `k8s`, and `deploy/k8s/check.sh` is its contract: two
   ready replicas, one shared Redis cache, no failed request across a rolling restart. Change a manifest and the
   check together, and describe it as a test cluster, never as a production deployment.
+- `deploy/langfuse/` is a self-hosted Langfuse that the CI job `langfuse` starts with `up.sh`, and
+  `deploy/langfuse/check.py` is its contract: every question asked with tracing on is read back through
+  Langfuse's API with an observation for each step the copilot recorded. Change the stack and the check
+  together, commit no credential (`up.sh` generates them), and describe it as a test instance, never as a
+  production deployment.
 - The only data is the public Olist Brazilian e-commerce dataset (`data/raw/olist.zip`, CC BY-NC-SA 4.0), loaded by
   `data/build_olist.py`. Never add Lenovo or any other private company data, names or numbers.
 - Relative time is pinned to the as-of date in `semantic/metrics.yaml` (`as_of_default: 2018-08-31`); tests use the same.

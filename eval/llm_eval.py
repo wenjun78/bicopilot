@@ -17,6 +17,10 @@ discounts, and the report states them). The judge runs on the agents' endpoint w
 so a judge model named with EVAL_JUDGE_MODEL must accept LLM_REASONING_EFFORT as the agents' model does.
 Exit code 1 if execution accuracy is below --min-exec, a metric's mean score is below --min-score, or the judge
 failed on every answer; 2 if the run cannot start (no model, or DeepEval missing).
+
+With Langfuse configured (LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, optionally LANGFUSE_BASE_URL) every
+question is traced, and after the run the traces are read back through Langfuse's API: the report sets the
+model calls and tokens Langfuse recorded beside the run's own count of them. The judge's calls are not traced.
 """
 
 from __future__ import annotations
@@ -43,6 +47,7 @@ from bicopilot.evaluation import (
     to_json,
 )
 from bicopilot.service import Copilot
+from bicopilot.tracing import LANGFUSE_CLOUD, LangfuseReader, read_session, summarise_observations
 
 HERE = Path(__file__).resolve().parent
 
@@ -84,6 +89,33 @@ def run_label(env: Mapping[str, str] | None = None) -> str | None:
     return f"GitHub Actions, {label}" + (f", commit `{sha[:7]}`" if sha else "")
 
 
+def traced_summary(settings: Settings, session: str, cases: list[Case], wait: float) -> dict:
+    """What Langfuse holds for this run, beside the run's own count of the same model calls. A read-back that
+    fails is reported, not raised: the evaluation itself has already finished."""
+    own = {
+        "questions": len(cases),
+        "model_calls": sum(int(c.usage.get("model_calls") or 0) for c in cases),
+        "input_tokens": sum(int(c.usage.get("input_tokens") or 0) for c in cases),
+        "output_tokens": sum(int(c.usage.get("output_tokens") or 0) for c in cases),
+    }
+    out = {
+        "session": session,
+        "environment": settings.langfuse_environment,
+        "server": urlparse(settings.langfuse_base_url or LANGFUSE_CLOUD).netloc,
+        "own": own,
+    }
+    try:
+        reader = LangfuseReader.from_settings(settings)
+        out["version"] = reader.health().get("version")
+        observations = read_session(
+            reader, session, traces=own["questions"], model_calls=own["model_calls"], timeout=wait
+        )
+        out["langfuse"] = summarise_observations(observations)
+    except Exception as exc:
+        out["error"] = f"{type(exc).__name__}: {exc}"[:200]
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         description="Evaluate the model path: execution accuracy, judged answers, latency, cost."
@@ -100,6 +132,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--min-exec", type=float, default=0.0, help="fail if execution accuracy is below this")
     ap.add_argument("--min-score", type=float, default=0.0, help="fail if any metric's mean score is below this")
     ap.add_argument("--out", type=Path, default=HERE / "llm_report.md", help="Markdown report (JSON goes beside it)")
+    ap.add_argument(
+        "--trace-wait", type=float, default=120.0, help="seconds to wait for Langfuse to return the run's traces"
+    )
     args = ap.parse_args(argv)
 
     settings = Settings()
@@ -141,6 +176,8 @@ def main(argv: list[str] | None = None) -> int:
     cases = run(copilot, items, scorer, session_id=session, on_case=show)
     copilot.tracer.flush()
     summary = summarise(cases, scorer)
+    if copilot.tracer.name == "langfuse":
+        summary["tracing"] = traced_summary(settings, session, cases, args.trace_wait)
 
     endpoint = urlparse(settings.llm_base_url).netloc if settings.llm_base_url else "api.openai.com"
     effort = (

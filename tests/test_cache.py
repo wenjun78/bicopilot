@@ -16,8 +16,10 @@ def test_memory_cache_ttl_and_eviction():
     assert c.get("a") is None and c.get("c") == {"x": 3}
 
 
-def test_unreachable_redis_falls_back_to_memory():
-    assert make_cache("redis://127.0.0.1:1/0", 60).name == "memory"
+def test_unreachable_redis_falls_back_to_memory(caplog):
+    with caplog.at_level("WARNING", logger="bicopilot"):
+        assert make_cache("redis://127.0.0.1:1/0", 60).name == "memory"
+    assert "in-process cache" in caplog.text  # the fallback is said out loud, not silent
 
 
 def test_second_ask_is_served_from_cache(copilot):

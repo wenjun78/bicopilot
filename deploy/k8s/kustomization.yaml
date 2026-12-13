@@ -1,0 +1,21 @@
+# kubectl apply -k deploy/k8s
+#
+# Everything lands in the `bicopilot` namespace: two API replicas behind a Service, one Redis for the answer
+# cache they share, and a disruption budget. README.md in this folder says what each piece is for.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bicopilot
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - redis.yaml
+  - deployment.yaml
+  - service.yaml
+  - pdb.yaml
+# The manifests name the image `bicopilot`; this is where it becomes a real reference. `bicopilot:local` is
+# what `docker build -t bicopilot:local .` produces and what CI loads into its cluster. For a registry, set
+# newName to it (for example ghcr.io/<owner>/bicopilot) and newTag to the release.
+images:
+  - name: bicopilot
+    newName: bicopilot
+    newTag: local

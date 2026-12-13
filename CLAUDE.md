@@ -16,6 +16,9 @@ portfolio links to. `wenjun78/bi-copilot` is the legacy repository; do not push 
   it comes from a report `eval/llm_eval.py` or `python -m bicopilot.perf` actually produced; say which run.
 - Copyright is credited as "wjun78" (LICENSE). Commits are authored as `wenjun78 <151641864+wenjun78@users.noreply.github.com>`
   (the owner's GitHub account); never with a handle or email that reveals a year of birth.
+- `deploy/k8s/` is applied to a kind cluster by the CI job `k8s`, and `deploy/k8s/check.sh` is its contract: two
+  ready replicas, one shared Redis cache, no failed request across a rolling restart. Change a manifest and the
+  check together, and describe it as a test cluster, never as a production deployment.
 - The only data is the public Olist Brazilian e-commerce dataset (`data/raw/olist.zip`, CC BY-NC-SA 4.0), loaded by
   `data/build_olist.py`. Never add Lenovo or any other private company data, names or numbers.
 - Relative time is pinned to the as-of date in `semantic/metrics.yaml` (`as_of_default: 2018-08-31`); tests use the same.

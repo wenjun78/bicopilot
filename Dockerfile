@@ -13,7 +13,9 @@ WORKDIR /srv
 COPY pyproject.toml ./
 COPY src ./src
 # The `trace` extra ships Langfuse so the deployed service can trace; it stays idle unless the keys are set.
-RUN pip install --no-cache-dir ".[trace]"
+# The `redis` extra is the client behind CACHE_URL=redis://...; without it the API falls back to an
+# in-process cache, which replicas cannot share.
+RUN pip install --no-cache-dir ".[trace,redis]"
 COPY admin ./admin
 COPY semantic ./semantic
 COPY data/schema.sql data/build_olist.py ./data/

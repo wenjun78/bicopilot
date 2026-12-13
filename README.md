@@ -63,6 +63,7 @@ path, not measured LLM accuracy, and nothing here is a claim of business impact.
 | LLM eval | `eval/llm_eval.py`, `evaluation.py` | The same questions through the real model: execution accuracy plus answer correctness, faithfulness and relevancy judged with DeepEval, with latency, tokens and cost -> `eval/llm_report.md`. Needs a key; one run is published, [below](#evaluate-trace-and-measure-the-model-path) |
 | Usage, latency, cost | `usage.py`, `perf.py` | Every question records its model calls, tokens and (once a price is set) cost. `python -m bicopilot.perf` and `/admin/api/performance` report p50/p95 latency, tokens and cost per question by answer path |
 | Tracing | `tracing.py` | Optional Langfuse: one trace per question, agent steps as spans, model calls as generations. Off unless the keys are set |
+| Kubernetes | `deploy/k8s/` | Two API replicas behind a Service with one shared Redis cache: probes on `/healthz`, a rolling update that never drops below two ready pods, non-root pods, a disruption budget. CI applies the manifests to a kind cluster on every push and checks that the replicas share the cache and that a rolling restart loses no request ([details](deploy/k8s/README.md)) |
 | Tests | `tests/` | 94 tests: resolver, compiler, guard, tools, rerankers, Milvus store, cache, limits, fallback, console, masking, exports, attachments, admin analytics, graph, API, A2A, usage, latency report, tracing, evaluation, report redaction. CI runs SQLite + Milvus Lite, Postgres + pgvector + Redis, and the DeepEval and Langfuse adapters |
 
 ![SQL console with schema browser](docs/console.png)
@@ -232,6 +233,12 @@ so later cold starts take seconds. A warehouse built for an older schema is dete
 the blueprint: 6 questions/minute and 25/day per visitor (hashed IP), 300 model-backed answers/day site-wide,
 `/runs` behind `ADMIN_TOKEN`.
 
+**On Kubernetes.** `kubectl apply -k deploy/k8s` runs the same image as two replicas behind a Service, with a
+Redis they share for the answer cache. The CI job `k8s` does exactly that on a kind cluster for every push and
+then runs `deploy/k8s/check.sh`: both replicas ready, an answer computed by one served from the cache by the
+other, and no failed request while a rolling restart replaces both. It is a test cluster on the runner, not a
+production deployment; [deploy/k8s/README.md](deploy/k8s/README.md) explains each setting and the limits.
+
 **Deploying on push**: `.github/workflows/deploy.yml` calls the service's private Deploy Hook on every push to `main`
 once the `RENDER_DEPLOY_HOOK` repository secret is set (Render → service → Settings → Deploy Hook). Without the
 secret it logs a warning and does nothing.
@@ -257,6 +264,7 @@ tests/           94 tests
 web/             React UI (Vite): App, ResultView, MethodPanel, SqlConsole, DictionaryView, SchemaMap, ExportMenu.
                  web/dist is served by the API at /
 admin/           Authenticated analytics dashboard UI (HTML, CSS, JavaScript)
+deploy/k8s/      Kubernetes manifests (kustomize), check.sh (what CI verifies on a kind cluster)
 ```
 
 

@@ -1,0 +1,16 @@
+# Settings that are not secret. The image already sets HOST, PORT and BICOPILOT_ROOT.
+#
+# As written this is the zero-infra path: no key, the deterministic compiler answers. For a real model set
+# LLM_PROVIDER and EMBEDDING_PROVIDER to openai, RERANKER to llm, and create the Secret (README.md).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bicopilot-config
+  labels:
+    app.kubernetes.io/name: bicopilot
+data:
+  LLM_PROVIDER: fake
+  EMBEDDING_PROVIDER: hash
+  RERANKER: lexical
+  # One answer cache for every replica; the Service name below is the Redis in redis.yaml.
+  CACHE_URL: redis://bicopilot-redis:6379/0

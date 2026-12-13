@@ -104,3 +104,26 @@ jobs:
           docker run -d --name bi -p 8080:8080 bi-copilot
           for i in $(seq 1 30); do curl -fsS http://localhost:8080/healthz && break; sleep 2; done
           curl -fsS -X POST http://localhost:8080/chat -H 'content-type: application/json' -d '{"question":"revenue by region 2017"}' | grep -q '"status":"answered"'
+
+  # The Kubernetes manifests, applied to a throwaway kind cluster on the runner: two replicas come up, share
+  # the Redis cache, and keep answering through a rolling restart (deploy/k8s/check.sh).
+  k8s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t bicopilot:local .
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: bicopilot
+      - run: kind load docker-image bicopilot:local --name bicopilot
+      - run: kubectl apply -k deploy/k8s
+      - name: Two replicas share a cache and survive a rolling restart
+        run: bash deploy/k8s/check.sh
+      - name: Cluster state when something failed
+        if: failure()
+        run: |
+          kubectl -n bicopilot get all -o wide || true
+          kubectl -n bicopilot describe pods || true
+          kubectl -n bicopilot logs -l app.kubernetes.io/name=bicopilot --all-containers --prefix --tail=60 || true
+          kubectl -n bicopilot get events --sort-by=.lastTimestamp | tail -n 40 || true

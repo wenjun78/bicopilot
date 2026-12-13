@@ -1,0 +1,50 @@
+# A client inside the cluster that calls the API through its Service about ten times a second until
+# /tmp/stop appears, then reports how many requests it sent and how many failed. check.sh runs it across a
+# rolling restart. It uses the application image only because that image is already on the node.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: rollout-probe
+  labels:
+    app.kubernetes.io/name: bicopilot-check
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: probe
+      image: bicopilot:local
+      command: ["python", "-u", "-c"]
+      args:
+        - |
+          import os, sys, time, urllib.request
+
+          url, stop, deadline = "http://bicopilot/healthz", "/tmp/stop", time.time() + 900
+          sent = failed = 0
+          while not os.path.exists(stop) and time.time() < deadline:
+              sent += 1
+              try:
+                  with urllib.request.urlopen(url, timeout=3) as response:
+                      if response.status != 200:
+                          failed += 1
+                          print(f"request {sent}: HTTP {response.status}")
+              except Exception as exc:
+                  failed += 1
+                  print(f"request {sent}: {type(exc).__name__}: {exc}")
+              time.sleep(0.1)
+          print(f"requests={sent} failed={failed}")
+          sys.exit(1 if failed or sent < 100 else 0)
+      resources:
+        requests:
+          cpu: 25m
+          memory: 32Mi
+        limits:
+          memory: 96Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]

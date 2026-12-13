@@ -10,9 +10,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import time
 from collections import OrderedDict
 from typing import Any
+
+log = logging.getLogger("bicopilot")
 
 
 class MemoryCache:
@@ -82,6 +85,12 @@ def make_cache(url: str, ttl_s: int) -> MemoryCache | RedisCache:
     if url.startswith("redis://") or url.startswith("rediss://"):
         try:
             return RedisCache(url, ttl_s)
-        except Exception:  # unreachable Redis at startup: fall back rather than refuse to boot
+        except Exception as exc:  # no client or no server at startup: fall back rather than refuse to boot
+            log.warning(
+                "CACHE_URL names Redis but it is not usable (%s: %s); using the in-process cache, "
+                "which other replicas do not share",
+                type(exc).__name__,
+                exc,
+            )
             return MemoryCache(ttl_s)
     return MemoryCache(ttl_s)

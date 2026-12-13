@@ -1,0 +1,112 @@
+# The API: two replicas, replaced one at a time, never fewer than two ready.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bicopilot
+  labels:
+    app.kubernetes.io/name: bicopilot
+    app.kubernetes.io/component: api
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0  # a new pod must be ready before an old one goes
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: bicopilot
+      app.kubernetes.io/component: api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: bicopilot
+        app.kubernetes.io/component: api
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001  # the `copilot` user the image creates
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # The API chooses its cache once, at start: with Redis unreachable it falls back to an in-process
+        # cache and stays there. Waiting here is what makes the replicas share one cache.
+        - name: wait-for-redis
+          image: bicopilot
+          command: ["python", "-c"]
+          args:
+            - |
+              import socket, sys, time
+              deadline = time.time() + 120
+              while time.time() < deadline:
+                  try:
+                      socket.create_connection(("bicopilot-redis", 6379), timeout=2).close()
+                      sys.exit(0)
+                  except OSError:
+                      time.sleep(1)
+              sys.exit("bicopilot-redis did not accept connections within 120 s")
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+      containers:
+        - name: api
+          image: bicopilot
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: bicopilot-config
+          env:
+            # Only needed with LLM_PROVIDER=openai; without the Secret the pod still starts.
+            - name: LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: bicopilot-secrets
+                  key: LLM_API_KEY
+                  optional: true
+          # /healthz answers 503 while the copilot loads the warehouse and builds its index, 200 after.
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 90  # up to three minutes to start
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 15
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              # Keep serving while the Service stops routing here; the server then gets SIGTERM and
+              # finishes the requests it has.
+              exec:
+                command: ["sleep", "5"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

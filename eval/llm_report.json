@@ -1,0 +1,384 @@
+{
+  "meta": {
+    "Date": "2026-12-13 12:39 UTC",
+    "Run": "GitHub Actions, [LLM evaluation run 5](https://github.com/wenjun78/bicopilot/actions/runs/49110411006), commit `ed72333`",
+    "Model": "`gpt-5.6-sol` on api.openai.com, reasoning effort `low`",
+    "Judge": "none (--no-judge)",
+    "Prices": "$5 in, $30 out per million tokens, applied to every token (cached-input discounts are not applied)",
+    "Retrieval": "embeddings `openai`, reranker `llm`",
+    "Warehouse": "`sqlite`, vector backend `memory`, as-of 2018-08-31",
+    "Tracing": "langfuse, session `llm-eval-20261213-1239`"
+  },
+  "summary": {
+    "questions": 10,
+    "with_gold": 10,
+    "execution_accuracy": 1.0,
+    "status_accuracy": 1.0,
+    "repaired": 4,
+    "by_tag": {
+      "filter": {
+        "n": 2,
+        "accuracy": 1.0
+      },
+      "kpi": {
+        "n": 10,
+        "accuracy": 1.0
+      },
+      "percent": {
+        "n": 3,
+        "accuracy": 1.0
+      },
+      "relative": {
+        "n": 3,
+        "accuracy": 1.0
+      }
+    },
+    "threshold": 0.0,
+    "metrics": {},
+    "performance": {
+      "questions": 10,
+      "cache_hits": 0,
+      "fallbacks": 0,
+      "overall": {
+        "n": 10,
+        "p50_ms": 3996.0,
+        "p95_ms": 13795.750000000002,
+        "mean_ms": 7129.7,
+        "max_ms": 14689.0,
+        "model_calls": 3.2,
+        "input_tokens": 2563.6,
+        "output_tokens": 474.3,
+        "cost_usd": 0.027046999999999998,
+        "cost_usd_total": 0.27047
+      },
+      "paths": [
+        {
+          "path": "model, fast path",
+          "n": 10,
+          "p50_ms": 3996.0,
+          "p95_ms": 13795.750000000002,
+          "mean_ms": 7129.7,
+          "max_ms": 14689.0,
+          "model_calls": 3.2,
+          "input_tokens": 2563.6,
+          "output_tokens": 474.3,
+          "cost_usd": 0.027046999999999998,
+          "cost_usd_total": 0.27047
+        }
+      ]
+    },
+    "tracing": {
+      "session": "llm-eval-20261213-1239",
+      "environment": "eval",
+      "server": "localhost:3000",
+      "own": {
+        "questions": 10,
+        "model_calls": 32,
+        "input_tokens": 25636,
+        "output_tokens": 4743
+      },
+      "version": "4.97.0",
+      "langfuse": {
+        "traces": 10,
+        "observations": 626,
+        "model_calls": 32,
+        "input_tokens": 25636,
+        "output_tokens": 4743,
+        "cost_usd": 0.27943,
+        "models": [
+          "gpt-5.6-sol"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": 1,
+      "question": "total revenue 2017",
+      "tags": [
+        "kpi"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Total revenue in 2017 was BRL 5,962,902.01.\n\nNote: Revenue covers delivered orders only and is based on item prices; freight is excluded.",
+      "sql": "SELECT\n  SUM(oi.price) AS revenue\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nWHERE\n  oi.status = 'delivered' AND d.year = 2017\nLIMIT 500",
+      "result_table": "revenue\n5962902.01",
+      "gold_table": "revenue\n5962902.01",
+      "method": "Sum of item prices for delivered orders purchased in calendar year 2017.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 3460,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1261,
+        "output_tokens": 158,
+        "cost_usd": 0.011045
+      },
+      "scores": {}
+    },
+    {
+      "id": 2,
+      "question": "how many orders last quarter",
+      "tags": [
+        "kpi",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "There were 19,646 delivered orders last quarter (2018-Q2).\n\nNote: \u201cLast quarter\u201d was resolved to 2018-Q2 based on the plan; the metric covers delivered orders only.\nNote: \"last quarter\" resolved to 2018 Q2 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  COUNT(DISTINCT o.order_id) AS order_count\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nWHERE\n  o.status = 'delivered' AND d.year = 2018 AND d.quarter = 2\nLIMIT 500",
+      "result_table": "order_count\n19646",
+      "gold_table": "order_count\n19646",
+      "method": "Counted distinct delivered order IDs with purchase dates in 2018-Q2, at the overall-quarter grain.",
+      "attempts": 2,
+      "critic": "revise",
+      "total_ms": 12398,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 5,
+        "input_tokens": 4332,
+        "output_tokens": 842,
+        "cost_usd": 0.04692
+      },
+      "scores": {}
+    },
+    {
+      "id": 3,
+      "question": "average order value 2018",
+      "tags": [
+        "kpi"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Average order value in 2018 through August 31 was BRL 136.75.\n\nNote: The 2018 period is year-to-date through the as-of date, August 31, 2018.\nNote: The metric covers delivered orders only.",
+      "sql": "SELECT\n  AVG(o.product_value) AS avg_order_value\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nWHERE\n  o.status = 'delivered' AND d.year = 2018 AND d.date_key <= DATE('2018-08-31')\nLIMIT 500",
+      "result_table": "avg_order_value\n136.75",
+      "gold_table": "avg_order_value\n136.75",
+      "method": "Average product value across delivered orders purchased from January 1 through August 31, 2018.",
+      "attempts": 2,
+      "critic": "revise",
+      "total_ms": 12704,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 5,
+        "input_tokens": 4480,
+        "output_tokens": 993,
+        "cost_usd": 0.05219
+      },
+      "scores": {}
+    },
+    {
+      "id": 4,
+      "question": "how many customers in SP last year",
+      "tags": [
+        "kpi",
+        "filter",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "SP had 16,554 customers in 2017.\n\nNote: \u201cLast year\u201d was resolved to calendar year 2017 based on the 2018-08-31 as-of date.\nNote: The count covers customers with delivered orders only.\nNote: \"last year\" resolved to 2017 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  COUNT(DISTINCT o.customer_key) AS customers\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.status = 'delivered' AND c.customer_state = 'SP' AND d.year = 2017\nLIMIT 500",
+      "result_table": "customers\n16554",
+      "gold_table": "customers\n16554",
+      "method": "Distinct customers with delivered orders purchased in 2017 were counted after filtering the customer state to SP.",
+      "attempts": 2,
+      "critic": "pass",
+      "total_ms": 10217,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 5,
+        "input_tokens": 4506,
+        "output_tokens": 704,
+        "cost_usd": 0.04365
+      },
+      "scores": {}
+    },
+    {
+      "id": 5,
+      "question": "average review score",
+      "tags": [
+        "kpi"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The average review score was 4.09.\n\nNote: No date filter was applied, so the stated as-of date of August 31, 2018 was not enforced.",
+      "sql": "SELECT\n  AVG(o.review_score) AS avg_review_score\nFROM fact_orders AS o\nWHERE\n  o.review_score IS NOT NULL\nLIMIT 500",
+      "result_table": "avg_review_score\n4.09",
+      "gold_table": "avg_review_score\n4.09",
+      "method": "Average of all non-null order review scores across the available order data.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 3709,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1160,
+        "output_tokens": 225,
+        "cost_usd": 0.01255
+      },
+      "scores": {}
+    },
+    {
+      "id": 6,
+      "question": "on-time delivery rate 2018",
+      "tags": [
+        "kpi",
+        "percent"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The on-time delivery rate was 92.3% for 2018 through August 31.\n\nNote: The 2018 result is year-to-date through the as-of date, August 31, 2018.\nNote: The rate covers delivered orders only and excludes orders without a late-delivery flag.",
+      "sql": "SELECT\n  SUM(CASE WHEN o.delivered_late = 0 THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(o.delivered_late), 0) AS on_time_delivery_rate\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nWHERE\n  o.status = 'delivered'\n  AND o.delivered_late IS NOT NULL\n  AND d.year = 2018\n  AND d.date_key <= DATE('2018-08-31')\nLIMIT 500",
+      "result_table": "on_time_delivery_rate\n92.27",
+      "gold_table": "on_time_delivery_rate\n92.27",
+      "method": "Delivered orders not flagged as late divided by all delivered orders with a non-null late-delivery flag, as a percentage, for purchases from January 1 through August 31, 2018.",
+      "attempts": 2,
+      "critic": "revise",
+      "total_ms": 14689,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 5,
+        "input_tokens": 4757,
+        "output_tokens": 1053,
+        "cost_usd": 0.055375
+      },
+      "scores": {}
+    },
+    {
+      "id": 7,
+      "question": "cancellation rate",
+      "tags": [
+        "kpi",
+        "percent"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The cancellation rate was 0.6%.\n\nNote: No date filter was applied; the as-of date of 2018-08-31 was not explicitly enforced in the SQL.",
+      "sql": "SELECT\n  SUM(CASE WHEN o.status = 'canceled' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0) AS cancellation_rate\nFROM fact_orders AS o\nLIMIT 500",
+      "result_table": "cancellation_rate\n0.63",
+      "gold_table": "cancellation_rate\n0.63",
+      "method": "Canceled orders divided by all orders, expressed as a percentage, across the full available order dataset.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 3373,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1200,
+        "output_tokens": 218,
+        "cost_usd": 0.01254
+      },
+      "scores": {}
+    },
+    {
+      "id": 8,
+      "question": "freight ratio in the North",
+      "tags": [
+        "kpi",
+        "filter",
+        "percent"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The freight ratio in the North was 22.7% for delivered orders.\n\nNote: No time filter was applied; the as-of date of 2018-08-31 is not reflected in the SQL.",
+      "sql": "SELECT\n  SUM(oi.freight_value) * 100.0 / NULLIF(SUM(oi.price), 0) AS freight_ratio\nFROM fact_order_items AS oi\nJOIN dim_customer AS c\n  ON oi.customer_key = c.customer_key\nWHERE\n  oi.status = 'delivered' AND c.region = 'North'\nLIMIT 500",
+      "result_table": "freight_ratio\n22.71",
+      "gold_table": "freight_ratio\n22.71",
+      "method": "Total freight value divided by total item price, expressed as a percentage, for delivered orders from customers in the North.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 4050,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1291,
+        "output_tokens": 211,
+        "cost_usd": 0.012785
+      },
+      "scores": {}
+    },
+    {
+      "id": 9,
+      "question": "revenue last month",
+      "tags": [
+        "kpi",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Revenue last month was BRL 867,953.46.\n\nNote: \u201cLast month\u201d was resolved to July 2018 based on the August 31, 2018 as-of date.\nNote: Revenue covers delivered orders only and is based on item prices.\nNote: \"last month\" resolved to 2018-07..2018-07 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  SUM(oi.price) AS revenue\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nWHERE\n  oi.status = 'delivered'\n  AND d.year_month >= '2018-07'\n  AND d.year_month <= '2018-07'\nLIMIT 500",
+      "result_table": "revenue\n867953.46",
+      "gold_table": "revenue\n867953.46",
+      "method": "Sum of item prices for delivered orders purchased in July 2018.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 2755,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1351,
+        "output_tokens": 168,
+        "cost_usd": 0.011795
+      },
+      "scores": {}
+    },
+    {
+      "id": 10,
+      "question": "average delivery days in 2017",
+      "tags": [
+        "kpi"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Average delivery time in 2017 was 13.0 days.\n\nNote: The period is based on purchase year, and only delivered orders with a recorded delivery duration are included.",
+      "sql": "SELECT\n  AVG(o.delivery_days) AS avg_delivery_days\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nWHERE\n  o.status = 'delivered' AND o.delivery_days IS NOT NULL AND d.year = 2017\nLIMIT 500",
+      "result_table": "avg_delivery_days\n13.03",
+      "gold_table": "avg_delivery_days\n13.03",
+      "method": "Average delivery days across delivered orders with a non-null delivery duration for purchases made in 2017.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 3942,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1298,
+        "output_tokens": 171,
+        "cost_usd": 0.01162
+      },
+      "scores": {}
+    }
+  ]
+}

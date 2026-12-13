@@ -1,0 +1,12 @@
+[PASS] #01 total revenue 2017  (answered, 3460ms)
+[PASS] #02 how many orders last quarter  (answered, 12398ms)
+[PASS] #03 average order value 2018  (answered, 12704ms)
+[PASS] #04 how many customers in SP last year  (answered, 10217ms)
+[PASS] #05 average review score  (answered, 3709ms)
+[PASS] #06 on-time delivery rate 2018  (answered, 14689ms)
+[PASS] #07 cancellation rate  (answered, 3373ms)
+[PASS] #08 freight ratio in the North  (answered, 4050ms)
+[PASS] #09 revenue last month  (answered, 2755ms)
+[PASS] #10 average delivery days in 2017  (answered, 3942ms)
+
+execution accuracy 100.0% on 10 | p50 4.0s p95 13.8s | report -> /home/runner/work/bicopilot/bicopilot/eval/llm_report.md

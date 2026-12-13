@@ -1,0 +1,71 @@
+name: Real LoRA QLoRA and vLLM CPU lab
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/peft-vllm-validation]
+    paths:
+      - 'experiments/model-lab/**'
+      - '.github/workflows/model-lab.yml'
+permissions:
+  contents: read
+jobs:
+  fine-tune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [lora, qlora]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install CPU training dependencies
+        run: |
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install transformers==4.57.3 peft==0.18.0 accelerate==1.12.0 bitsandbytes==0.50.0
+          python -m pip freeze
+      - name: Actual adapter training and reload verification
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          TOKENIZERS_PARALLELISM: 'false'
+          OMP_NUM_THREADS: '4'
+        run: python experiments/model-lab/train.py --mode ${{ matrix.mode }}
+      - name: Publish measurement summary
+        if: always()
+        run: |
+          if test -f model-lab-results/${{ matrix.mode }}.json; then
+            echo '### Training measurements' >> "$GITHUB_STEP_SUMMARY"
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat model-lab-results/${{ matrix.mode }}.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+  vllm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start real CPU vLLM server
+        run: |
+          docker pull vllm/vllm-openai-cpu:v0.21.0-x86_64
+          docker image inspect vllm/vllm-openai-cpu:v0.21.0-x86_64 --format '{{json .RepoDigests}}'
+          docker run -d --name model-lab --security-opt seccomp=unconfined --cap-add SYS_NICE --shm-size=4g -p 127.0.0.1:8000:8000 \
+            -e VLLM_CPU_KVCACHE_SPACE=1 -e VLLM_CPU_OMP_THREADS_BIND=nobind -e OMP_NUM_THREADS=2 -e HF_HUB_DISABLE_XET=1 \
+            vllm/vllm-openai-cpu:v0.21.0-x86_64 Qwen/Qwen2.5-Coder-0.5B-Instruct \
+            --dtype float32 --max-model-len 512 --max-num-seqs 4 --max-num-batched-tokens 512 --enable-prefix-caching --enforce-eager
+      - name: Test real concurrent requests and KV cache reuse
+        run: python experiments/model-lab/serve.py
+      - name: Show server logs and measurements
+        if: always()
+        run: |
+          docker logs model-lab || true
+          if test -f model-lab-results/vllm.json; then
+            echo '### vLLM measurements' >> "$GITHUB_STEP_SUMMARY"
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat model-lab-results/vllm.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Stop server
+        if: always()
+        run: docker rm -f model-lab || true

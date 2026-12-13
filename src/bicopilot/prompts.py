@@ -51,6 +51,8 @@ Hard requirements:
 - Metric expressions must match the definitions above exactly (including the status filter).
 - Group by every non-aggregated column. Alias output columns with the metric/dimension ids (snake_case).
 - Use dim_date columns for any time grouping or filtering; never date functions.
+- Chronological breakdowns are ordered by period ascending unless the question explicitly requests another order or a ranking.
+- Preserve the compiler's aggregation grain. Order-level metrics sliced by seller/product follow the governed item-grain join; do not add DISTINCT or deduplicate order attributes unless the metric definition explicitly calls for it.
 - No DDL, no DML, no comments, no multiple statements, no LIMIT above {max_rows}.
 - If a previous attempt failed, the error is shown below; fix the cause, do not retry the same SQL.
 {error_block}"""
@@ -68,8 +70,9 @@ CRITIC_SYSTEM = """You are the CRITIC agent (Reflection pattern). Check the draf
 Return verdict=revise only when something is WRONG, with a concrete fix_hint for the SQL agent:
 - the SQL ignores a filter, time period, or top-N the question asked for
 - the metric definition is violated (e.g. canceled orders counted in revenue, customers counted on raw per-order ids)
-- the summary states a number that is not in the rows
-- the query returned no rows while a reasonable reading of the question should return data
+- the SQL uses the wrong aggregation grain, or reverses a requested chronological series
+The displayed numerical summary is rendered from the actual rows. Do not request SQL changes for prose, rounding, valid empty results, or preferred alternative definitions.
+Do not loosen a filter just because the result is empty. If the compiler's plan is authoritative, respect its ordering and grain.
 Otherwise verdict=pass. Do not revise for style."""
 
 

@@ -15,6 +15,7 @@ from langgraph.graph import END, START, StateGraph
 from ..llm import AnalysisOut, CriticOut
 from ..prompts import ANALYST_SYSTEM, CRITIC_SYSTEM
 from ..semantic import Plan
+from .grounded import grounded_result
 from .state import BIState, Runtime, trace_event
 
 SAMPLE_ROWS = 50
@@ -38,6 +39,19 @@ def build_analyst(rt: Runtime):
             user,
             {"plan": plan, "columns": columns, "rows": rows, "row_count": state.get("row_count", 0)},
         )
+        # Render the displayed figures, rankings and chart directly from the executed rows.
+        facts = grounded_result(rt.semantic, plan, columns, rows)
+        out.summary, out.insights, out.chart = facts["summary"], facts["insights"], facts["chart"]
+        out.caveats = []
+        if state.get("compiler_authoritative"):
+            from ..llm import _method_sentence
+
+            out.method = _method_sentence(rt.semantic, plan)
+            _, notes = rt.semantic.compile_sql(plan)
+            if any(note.startswith("order-level metric evaluated at item grain") for note in notes):
+                out.caveats.append(
+                    "Seller/product breakdowns use order-item grain; an order attribute contributes per matching item."
+                )
         if plan.time and plan.time.label and not any(plan.time.label in c for c in out.caveats):
             label = plan.time.label
             resolved = []
@@ -70,6 +84,12 @@ def build_analyst(rt: Runtime):
             f"ROW COUNT: {state.get('row_count', 0)}\nROWS (first 20): {json.dumps([dict(zip(columns, r)) for r in rows[:20]], default=str)}\n"
             f"DRAFT ANSWER: {json.dumps(analysis)}"
         )
+        authoritative = bool(state.get("compiler_authoritative"))
+        if authoritative:
+            user += (
+                "\nSQL was compiled from the unambiguous governed plan. Its ordering, filters and metric grain "
+                "are authoritative. The displayed figures are rendered directly from the returned rows."
+            )
         out: CriticOut = rt.llm.structured(
             "critic",
             CriticOut,
@@ -77,12 +97,21 @@ def build_analyst(rt: Runtime):
             user,
             {"plan": plan, "row_count": state.get("row_count", 0), "critic_looped": loops > 0},
         )
-        revise = out.verdict == "revise" and loops < rt.settings.max_critic_loops
+        # A critique of prose must never replace a valid governed query with a different metric definition.
+        # Flexible/model-written SQL retains the original bounded critic repair loop.
+        revise = out.verdict == "revise" and not authoritative and loops < rt.settings.max_critic_loops
         return {
             "critic": out.model_dump(),
             "critic_loops": loops + 1,
             "critic_hint": out.fix_hint if revise else "",
-            "trace": trace_event(state, "analyst.critic", started, verdict=out.verdict, reason=out.reason[:160]),
+            "trace": trace_event(
+                state,
+                "analyst.critic",
+                started,
+                verdict=out.verdict,
+                reason=out.reason[:160],
+                revision_blocked=out.verdict == "revise" and authoritative,
+            ),
         }
 
     g = StateGraph(BIState)

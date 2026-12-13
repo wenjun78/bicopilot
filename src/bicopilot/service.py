@@ -188,7 +188,7 @@ class Copilot:
             question + ("|att:" + hashlib.sha1(attachment_text.encode()).hexdigest()[:12] if attachment_text else ""),
             pending_question or "",
             self.as_of,
-            self.semantic_version + "|" + policy.role,
+            self.semantic_version + "|grounded-v1|" + policy.role,
         )
         cached = self.cache.get(key) if not attachment_text else None
         if cached:

@@ -38,6 +38,7 @@ class BIState(TypedDict, total=False):
     tool_steps: list[dict[str, Any]]
     explored_sql: str
     sql: str
+    compiler_authoritative: bool  # successfully compiled from an unambiguous governed plan
     sql_attempts: list[dict[str, Any]]
     guard_warnings: list[str]
     columns: list[str]

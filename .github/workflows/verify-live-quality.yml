@@ -1,0 +1,18 @@
+name: PR 8 live regression
+on:
+  push:
+    branches: [verify/live-quality-8]
+    paths: [scripts/verify_live_quality.py]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Compare eight live answers with warehouse reference queries
+        run: python scripts/verify_live_quality.py

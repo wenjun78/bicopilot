@@ -121,7 +121,8 @@ What the run shows beyond the totals. All six execution misses came after a repa
 rows in the opposite order (a time series newest-first), and two computed a different value for an order-grain
 metric sliced by an item-grain dimension. The answer-correctness judge reads the answer text only, so an answer
 that summarises a 27-row table scores low even when the table returned with it matches the gold rows. Tracing
-was off, and the latency is a CI runner's, not the live service's.
+was off in run 4 (a later, smaller run was traced: see Tracing below), and the latency is a CI runner's, not
+the live service's.
 
 **Judged evaluation.** `eval/llm_eval.py` sends the 60 questions through the configured model, compares each
 result set with the gold SQL, and has a judge model score the answer text with
@@ -163,6 +164,14 @@ CI job `langfuse` does both on every push, and the LLM evaluation workflow start
 repository has no Langfuse secrets, so its report can set what Langfuse recorded beside the run's own count of
 model calls and tokens. It is a test instance, not a production deployment;
 [deploy/langfuse/README.md](deploy/langfuse/README.md) has the details.
+
+One real-model run has been traced this way: [LLM evaluation run 5](https://github.com/wenjun78/bicopilot/actions/runs/49110411006)
+(13 December 2026) sent the first 10 questions through `gpt-5.6-sol` into a Langfuse 4.97.0 started inside the
+job. Read back through Langfuse's API: 10 traces, 626 observations and 32 model calls with 25,636 tokens in and
+4,743 out, the same calls and tokens the copilot counted itself. Langfuse priced those calls at $0.2794 from
+its own price table; the run's own figure, at $5 in and $30 out per million tokens, is $0.2705. The report and
+the log are on the branch `llm-eval-report/5`. That run had no judge and only 10 questions, so run 4 above
+remains the published evaluation.
 
 ## How a question flows
 

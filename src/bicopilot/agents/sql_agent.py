@@ -78,8 +78,7 @@ def build_sql_agent(rt: Runtime):
         # Only a complete, confidently resolved compiler contract is authoritative.
         # Item-grain pivots and the compiled comparison period note are intentional, not errors.
         authoritative = all(
-            note.startswith(("order-level metric evaluated at item grain", "YOY:", "QOQ:"))
-            for note in draft_notes
+            note.startswith(("order-level metric evaluated at item grain", "YOY:", "QOQ:")) for note in draft_notes
         )
         if state.get("fast_path") and draft_sql and authoritative and not attempts and not hint:
             return {

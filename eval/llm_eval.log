@@ -1,0 +1,212 @@
+
+
+
+[PASS] #01 total revenue 2017  (answered, 3239ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #02 how many orders last quarter  (answered, 6167ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #03 average order value 2018  (answered, 3900ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #04 how many customers in SP last year  (answered, 6242ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #05 average review score  (answered, 5083ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #06 on-time delivery rate 2018  (answered, 3622ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #07 cancellation rate  (answered, 5103ms)  correctness=1.00 faithfulness=0.00 relevancy=1.00
+
+
+
+[PASS] #08 freight ratio in the North  (answered, 3635ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #09 revenue last month  (answered, 3774ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #10 average delivery days in 2017  (answered, 3198ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #11 revenue by state 2017  (answered, 7708ms)  correctness=0.50 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #12 revenue by region  (answered, 5921ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #13 revenue by category group 2018  (answered, 6907ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #14 orders by payment type  (answered, 4423ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #15 average review score by category group  (answered, 6409ms)  correctness=1.00 faithfulness=1.00 relevancy=0.92
+
+
+
+[PASS] #16 on-time delivery rate by region  (answered, 4098ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #17 late delivery rate by seller state 2018  (answered, 6016ms)  correctness=0.40 faithfulness=1.00 relevancy=0.90
+
+
+
+[PASS] #18 freight ratio by region  (answered, 4456ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #19 cancellation rate by payment type  (answered, 8765ms)  correctness=1.00 faithfulness=0.86 relevancy=1.00
+
+
+
+[PASS] #20 aov by customer type  (answered, 4458ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #21 repeat customer rate by region  (answered, 5184ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #22 average installments by payment type  (answered, 3825ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #23 items sold by category group 2018  (answered, 6827ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #24 low review rate by region  (answered, 4201ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #25 customers by category group  (answered, 4980ms)  correctness=1.00 faithfulness=1.00 relevancy=0.85
+
+
+
+[PASS] #26 orders by status  (answered, 5499ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #27 top 5 categories by revenue last quarter  (answered, 4114ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #28 top 10 states by revenue 2018  (answered, 4961ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #29 top 5 sellers by revenue  (answered, 4086ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #30 bottom 5 categories by average review score  (answered, 4767ms)  correctness=1.00 faithfulness=1.00 relevancy=0.80
+
+
+
+[PASS] #31 worst 5 states by late delivery rate  (answered, 7449ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #32 top 3 regions by customers 2017  (answered, 3234ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #33 top 10 cities by orders  (answered, 4009ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #34 top 5 categories by freight ratio  (answered, 4021ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #35 top 5 seller states by items sold  (answered, 3663ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #36 lowest 3 regions by on-time delivery rate  (answered, 5349ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #37 monthly revenue trend in 2018  (answered, 7189ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #38 revenue by quarter  (answered, 6230ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #39 orders by year  (answered, 4169ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #40 monthly orders 2017  (answered, 5424ms)  correctness=0.60 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #41 average review score by month 2018  (answered, 7161ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #42 late delivery rate by month 2018  (answered, 4231ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #43 customers by quarter 2018  (answered, 5837ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #44 monthly freight ratio in the Northeast 2018  (answered, 6015ms)  correctness=1.00 faithfulness=1.00 relevancy=0.91
+
+
+
+[PASS] #45 revenue by region year over year 2018  (answered, 6372ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #46 orders this quarter vs last quarter  (answered, 5192ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #47 revenue in SP vs last year  (answered, 3929ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #48 average review score by region yoy  (answered, 6297ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #49 items sold by category group 2018 Q2 quarter over quarter  (answered, 5862ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #50 customers by payment type compared to last year 2018  (answered, 7353ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+[PASS] #51 what is the delivery performance  (clarify, 2417ms)
+[PASS] #52 how is growth by region  (clarify, 3725ms)
+[PASS] #53 show me satisfaction by state  (clarify, 2726ms)
+[PASS] #54 breakdown by region  (clarify, 2976ms)
+[PASS] #55 how is delivery by region  (clarify, 3508ms)
+[PASS] #56 what's the weather in Sao Paulo  (refused, 1260ms)
+[PASS] #57 write me a poem about boletos  (refused, 1227ms)
+[PASS] #58 hello  (greeting, 1059ms)
+[PASS] #59 what metrics can you answer  (meta, 1151ms)
+[PASS] #60 which column tells me if an order was late  (meta, 1026ms)
+
+execution accuracy 100.0% on 50 | correctness 0.97 | faithfulness 0.98 | relevancy 0.99 | p50 4.5s p95 7.4s | report -> /home/runner/work/bicopilot/bicopilot/eval/llm_report.md

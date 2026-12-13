@@ -53,6 +53,7 @@ class Settings(BaseSettings):
     llm_temperature: float | None = None  # reasoning models accept only their default; leave unset
     llm_reasoning_effort: str = "low"  # sent when non-empty and the model accepts it
     llm_timeout_s: float = 60.0
+    llm_vllm_guided_json: bool = False  # opt-in for vLLM structured_outputs; other providers unchanged
     llm_fallback_to_fake: bool = True  # if the model path raises, answer with the deterministic path and say so
     # What a million tokens cost on `llm_model`, in USD. 0 = not configured: token counts are still recorded
     # per question and the cost stays empty. Prices change, so they live in the environment, not in the code.

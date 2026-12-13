@@ -80,13 +80,15 @@ def main():
               "prefix_cache_hit_percent": 100 * hits / queried if queried else None,
               "concurrent_output_tokens_per_second": sum(x["completion_tokens"] for x in concurrent_cases) / elapsed}
     print("OLIST_VLLM_SQL_RESULT " + json.dumps(server), flush=True)
-    # Use the application's unmodified LangGraph/OpenAILLM stack. No fallback is permitted.
+    # Use the native LangGraph/OpenAILLM stack with opt-in vLLM structured generation. No fallback is permitted.
     # Fast-path SQL comes from the semantic compiler as in production; the model handles analysis and critique.
     copilot = Copilot(Settings(_env_file=None, llm_provider="openai", llm_api_key="local-test-key",
                                llm_base_url=URL + "/v1", llm_model=SERVED, llm_reasoning_effort="",
                                llm_temperature=0.0, llm_timeout_s=180, llm_fallback_to_fake=False,
+                               llm_vllm_guided_json=True,
                                embedding_provider="hash", reranker="lexical"))
     native = []
+    # Fixed original four cases, including the previously failing SP customer query.
     for item in heldout[:4]:
         try:
             case = run_case(copilot, item, session_id="olist-vllm-native")
@@ -95,7 +97,8 @@ def main():
         except Exception as exc:
             native.append({"id": item["id"], "exec_ok": False, "status": "error", "detail": str(exc)[:300]})
     verified = sum(x.get("exec_ok") is True and x.get("model_calls", 0) > 0 and x.get("llm") == "openai" for x in native)
-    server["native_bicopilot_graph"] = {"questions": len(native), "verified_real_model_answers": verified, "cases": native}
+    server["native_bicopilot_graph"] = {"questions": len(native), "verified_real_model_answers": verified, "cases": native,
+                                         "guided_json": True, "fake_fallback_enabled": False}
     Path("model-lab-results/olist-vllm.json").write_text(json.dumps(server, indent=2) + "\n")
     print("OLIST_VLLM_RESULT " + json.dumps(server), flush=True)
     assert peak >= 2 and cache_peak > 0 and 0 < hits <= queried, "Batching/prefix cache not verified"

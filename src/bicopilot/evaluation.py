@@ -362,6 +362,38 @@ def _cell(text: str) -> str:
     return text.replace("|", "/").replace("\n", " ")
 
 
+def _tracing_lines(tracing: Mapping[str, Any]) -> list[str]:
+    """The Tracing section: what Langfuse returned for the run's session, beside the run's own count."""
+    local = tracing["server"].split(":")[0] in ("localhost", "127.0.0.1")
+    where = f"`{tracing['server']}`" + (" (self-hosted, started beside this evaluation)" if local else "")
+    version = f" {tracing['version']}" if tracing.get("version") else ""
+    lines = [f"- Langfuse{version} at {where}, session `{tracing['session']}`, environment `{tracing['environment']}`"]
+    own = tracing["own"]
+    held = tracing.get("langfuse")
+    if held is None:
+        return lines + [f"- The traces could not be read back: {tracing.get('error', 'no reason given')}"]
+    lines.append(
+        f"- Read back through its API: {held['traces']:,} traces, {held['observations']:,} observations, "
+        f"{held['model_calls']:,} model calls, {held['input_tokens']:,} tokens in, {held['output_tokens']:,} tokens out"
+    )
+    lines.append(
+        f"- This run's own count: {own['questions']:,} questions, {own['model_calls']:,} model calls, "
+        f"{own['input_tokens']:,} tokens in, {own['output_tokens']:,} tokens out"
+    )
+    same = all(held[key] == own[key] for key in ("model_calls", "input_tokens", "output_tokens"))
+    lines.append(
+        "- The two counts of model calls and tokens agree."
+        if same
+        else "- The two counts differ; the figures in the rest of this report are the run's own."
+    )
+    if held.get("cost_usd") is not None:
+        lines.append(
+            f"- Cost as Langfuse priced those calls: ${held['cost_usd']:,.4f} "
+            "(the cost per question above uses the prices stated at the top, applied to every token)"
+        )
+    return lines
+
+
 def render_report(cases: Sequence[Case], summary: Mapping[str, Any], meta: Mapping[str, str]) -> str:
     """Markdown report. `meta` is shown as written: model, judge, date and so on."""
     lines = ["# LLM evaluation report", ""]
@@ -383,6 +415,8 @@ def render_report(cases: Sequence[Case], summary: Mapping[str, Any], meta: Mappi
             mean = "-" if m["mean"] is None else f"{m['mean']:.2f}"
             lines.append(f"| {m['label']} | {m['scored']} | {mean} | {_pct(m['pass_rate'])} | {m['judge_errors']} |")
     lines += ["", "## Latency, tokens and cost", ""] + perf.markdown_lines(summary["performance"])
+    if summary.get("tracing"):
+        lines += ["", "## Tracing", ""] + _tracing_lines(summary["tracing"])
     lines += ["", "## Execution accuracy by tag", "", "| tag | n | execution accuracy |", "|---|---|---|"]
     lines += [f"| {tag} | {v['n']} | {v['accuracy']:.0%} |" for tag, v in summary["by_tag"].items()]
     names = list(summary["metrics"])

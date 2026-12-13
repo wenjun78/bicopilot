@@ -127,3 +127,27 @@ jobs:
           kubectl -n bicopilot describe pods || true
           kubectl -n bicopilot logs -l app.kubernetes.io/name=bicopilot --all-containers --prefix --tail=60 || true
           kubectl -n bicopilot get events --sort-by=.lastTimestamp | tail -n 40 || true
+
+  # A self-hosted Langfuse on the runner (deploy/langfuse): questions are asked with tracing on, then every
+  # trace is read back through Langfuse's API and compared with the steps the copilot recorded itself
+  # (deploy/langfuse/check.py). No account, no key, no model call.
+  langfuse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      LANGFUSE_ENVIRONMENT: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[trace]"
+      - run: python data/build_olist.py
+      - name: Start Langfuse (web, worker, Postgres, ClickHouse, Redis, MinIO)
+        run: bash deploy/langfuse/up.sh
+      - name: Every question is a trace that Langfuse returns, step for step
+        run: python deploy/langfuse/check.py
+      - name: Stack state when something failed
+        if: failure()
+        run: bash deploy/langfuse/up.sh --diagnose

@@ -62,9 +62,9 @@ path, not measured LLM accuracy, and nothing here is a claim of business impact.
 | Eval | `eval/` | 60 questions with hand-written gold SQL over the real data; execution accuracy by tag -> `eval/report.md` |
 | LLM eval | `eval/llm_eval.py`, `evaluation.py` | The same questions through the real model: execution accuracy plus answer correctness, faithfulness and relevancy judged with DeepEval, with latency, tokens and cost -> `eval/llm_report.md`. Needs a key; one run is published, [below](#evaluate-trace-and-measure-the-model-path) |
 | Usage, latency, cost | `usage.py`, `perf.py` | Every question records its model calls, tokens and (once a price is set) cost. `python -m bicopilot.perf` and `/admin/api/performance` report p50/p95 latency, tokens and cost per question by answer path |
-| Tracing | `tracing.py` | Optional Langfuse: one trace per question, agent steps as spans, model calls as generations. Off unless the keys are set |
+| Tracing | `tracing.py`, `deploy/langfuse/` | Optional Langfuse: one trace per question, agent steps as spans, model calls as generations. Off unless the keys are set. `deploy/langfuse/` runs Langfuse itself with Docker Compose; CI starts it on every push, asks questions with tracing on and reads each trace back through Langfuse's API, step for step ([details](deploy/langfuse/README.md)) |
 | Kubernetes | `deploy/k8s/` | Two API replicas behind a Service with one shared Redis cache: probes on `/healthz`, a rolling update that never drops below two ready pods, non-root pods, a disruption budget. CI applies the manifests to a kind cluster on every push and checks that the replicas share the cache and that a rolling restart loses no request ([details](deploy/k8s/README.md)) |
-| Tests | `tests/` | 94 tests: resolver, compiler, guard, tools, rerankers, Milvus store, cache, limits, fallback, console, masking, exports, attachments, admin analytics, graph, API, A2A, usage, latency report, tracing, evaluation, report redaction. CI runs SQLite + Milvus Lite, Postgres + pgvector + Redis, and the DeepEval and Langfuse adapters |
+| Tests | `tests/` | 94 tests: resolver, compiler, guard, tools, rerankers, Milvus store, cache, limits, fallback, console, masking, exports, attachments, admin analytics, graph, API, A2A, usage, latency report, tracing, evaluation, report redaction. CI runs SQLite + Milvus Lite, Postgres + pgvector + Redis, and the DeepEval and Langfuse adapters; separate jobs check the Kubernetes manifests and the self-hosted Langfuse |
 
 ![SQL console with schema browser](docs/console.png)
 
@@ -154,6 +154,15 @@ left out of the latency figures.
 with its prompt, output, tokens and latency. It is off by default, and `/healthz` shows `"tracing": "langfuse"`
 when it is on. A trace carries the question, the prompts (with the result rows the analyst agent sees) and the
 answer, so point it only at data you may send to Langfuse.
+
+No Langfuse account is needed to try it or to test it. `bash deploy/langfuse/up.sh` starts a self-hosted
+Langfuse with Docker Compose (web app, worker, Postgres, ClickHouse, Redis, MinIO), with its project and API
+keys created at start-up, and `python deploy/langfuse/check.py` asks questions with tracing on and reads every
+trace back through Langfuse's API: each step the copilot recorded must have an observation in its trace. The
+CI job `langfuse` does both on every push, and the LLM evaluation workflow starts the same stack when the
+repository has no Langfuse secrets, so its report can set what Langfuse recorded beside the run's own count of
+model calls and tokens. It is a test instance, not a production deployment;
+[deploy/langfuse/README.md](deploy/langfuse/README.md) has the details.
 
 ## How a question flows
 
@@ -265,6 +274,7 @@ web/             React UI (Vite): App, ResultView, MethodPanel, SqlConsole, Dict
                  web/dist is served by the API at /
 admin/           Authenticated analytics dashboard UI (HTML, CSS, JavaScript)
 deploy/k8s/      Kubernetes manifests (kustomize), check.sh (what CI verifies on a kind cluster)
+deploy/langfuse/ self-hosted Langfuse (Docker Compose), up.sh, check.py (what CI verifies: every trace read back)
 ```
 
 

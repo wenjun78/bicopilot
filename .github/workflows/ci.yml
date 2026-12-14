@@ -22,6 +22,8 @@ jobs:
       - run: python data/build_olist.py
       - name: Unit, graph and API tests (SQLite, in-memory vectors, Milvus Lite, lexical rerank, memory cache)
         run: pytest -q
+      - name: The model lab's unit tests (its opt-in output path, and the setting that keeps it off)
+        run: pytest -q experiments/olist-model-lab
       - name: Execution-accuracy eval (deterministic compiler must stay >= 90%)
         run: python eval/run.py --min 0.9
       - uses: actions/upload-artifact@v4

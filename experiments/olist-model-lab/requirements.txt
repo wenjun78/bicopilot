@@ -1,0 +1,11 @@
+# The lab's own dependencies, pinned to the versions the published run used. They are not dependencies of the
+# application: neither `pip install -e .` nor the Docker image installs them.
+#
+# Install torch first, from the CPU wheel index:
+#   pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+# then:
+#   pip install -e '.[dev]' -r experiments/olist-model-lab/requirements.txt
+transformers==4.57.3
+peft==0.18.0
+accelerate==1.12.0
+bitsandbytes==0.50.0

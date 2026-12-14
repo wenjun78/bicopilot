@@ -19,3 +19,6 @@ data/milvus.db*
 
 # Local notes
 DRILL.md
+
+# Model lab output (adapters, merged checkpoint, JSON reports); published runs live in experiments/olist-model-lab/results/
+model-lab-results/

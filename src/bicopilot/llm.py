@@ -129,9 +129,7 @@ class OpenAILLM(LLM):
             raise RuntimeError(f"model returned no parseable {schema.__name__}: {out.get('parsing_error')}")
         return parsed
 
-    def _guided_structured(
-        self, task: str, schema: type[T], system: str, user: str, context: dict[str, Any]
-    ) -> T:
+    def _guided_structured(self, task: str, schema: type[T], system: str, user: str, context: dict[str, Any]) -> T:
         """vLLM grammar-constrained output, with explicit completion budgets and one validation retry.
 
         The raw Chat Completions response is validated here instead of relying on SDK auto-parsing,
@@ -156,6 +154,7 @@ class OpenAILLM(LLM):
                 "Return exactly a JSON object with a single summary field."
             )
         else:
+
             def close_objects(value):
                 if isinstance(value, dict):
                     if value.get("type") == "object" and "properties" in value:
@@ -178,9 +177,9 @@ class OpenAILLM(LLM):
                 if attempt
                 else ""
             )
-            raw = self.client.bind(
-                extra_body={"structured_outputs": {"json": contract}}, max_tokens=budget
-            ).invoke([("system", system + instruction + retry), ("user", user)])
+            raw = self.client.bind(extra_body={"structured_outputs": {"json": contract}}, max_tokens=budget).invoke(
+                [("system", system + instruction + retry), ("user", user)]
+            )
             record(raw)
             usage = getattr(raw, "usage_metadata", None) or {}
             self.last_usage = {"input": usage.get("input_tokens", 0), "output": usage.get("output_tokens", 0)}

@@ -1,4 +1,5 @@
 """Task-specific model lab: BI Copilot's real Olist data and governed metric contract."""
+
 from __future__ import annotations
 
 import json
@@ -34,8 +35,14 @@ def benchmark():
 
 
 def compact_plan(plan):
-    return json.dumps(plan.model_dump(exclude={"steps", "clarification", "options", "unsupported_reason"},
-                                      exclude_none=True, exclude_defaults=True), separators=(",", ":"))
+    return json.dumps(
+        plan.model_dump(
+            exclude={"steps", "clarification", "options", "unsupported_reason"},
+            exclude_none=True,
+            exclude_defaults=True,
+        ),
+        separators=(",", ":"),
+    )
 
 
 def messages(sem, item):
@@ -89,28 +96,38 @@ def datasets(settings, engine, sem):
     for metric in sem.metrics:
         label = sem.metrics[metric]["label"]
         for state, year, quarter in [("RJ", 2017, 2), ("MG", 2018, 1), ("PR", 2017, 4)]:
-            plan = Plan(metrics=[metric], filters=[Filter(dimension="state", value=state)],
-                        time=TimeFilter(fiscal_year=year, fiscal_quarter=quarter))
+            plan = Plan(
+                metrics=[metric],
+                filters=[Filter(dimension="state", value=state)],
+                time=TimeFilter(fiscal_year=year, fiscal_quarter=quarter),
+            )
             sql, notes = sem.compile_sql(plan)
             if notes or signature(sql) in gold_signatures:
                 continue
-            candidates.append({"question": f"{label} in customer state {state} in Q{quarter} {year}",
-                               "gold_sql": sql, "plan": plan.model_dump()})
+            candidates.append(
+                {
+                    "question": f"{label} in customer state {state} in Q{quarter} {year}",
+                    "gold_sql": sql,
+                    "plan": plan.model_dump(),
+                }
+            )
         for dim, year, quarter in [("region", 2017, 3), ("month", 2018, 2)]:
             plan = Plan(metrics=[metric], dimensions=[dim], time=TimeFilter(fiscal_year=year, fiscal_quarter=quarter))
             sql, notes = sem.compile_sql(plan)
             if notes or signature(sql) in gold_signatures:
                 continue
-            candidates.append({"question": f"{label} by {dim} in Q{quarter} {year}",
-                               "gold_sql": sql, "plan": plan.model_dump()})
+            candidates.append(
+                {"question": f"{label} by {dim} in Q{quarter} {year}", "gold_sql": sql, "plan": plan.model_dump()}
+            )
     random.Random(42).shuffle(candidates)
     train, seen = [], set()
     for item in candidates:
         key = signature(item["gold_sql"])
         if key in seen:
             continue
-        result = run_query(engine, guard(item["gold_sql"], engine.dialect.name).sql,
-                           settings.max_rows, settings.query_timeout_s)
+        result = run_query(
+            engine, guard(item["gold_sql"], engine.dialect.name).sql, settings.max_rows, settings.query_timeout_s
+        )
         if not result.rows or all(v is None for row in result.rows for v in row):
             continue
         train.append(item)
@@ -124,17 +141,27 @@ def datasets(settings, engine, sem):
 
 def score(settings, engine, item, generated):
     try:
-        actual = run_query(engine, guard(generated, engine.dialect.name).sql,
-                           settings.max_rows, settings.query_timeout_s)
+        actual = run_query(
+            engine, guard(generated, engine.dialect.name).sql, settings.max_rows, settings.query_timeout_s
+        )
     except Exception as exc:
-        return {"id": item["id"], "exec_ok": False, "valid_sql": False, "detail": str(exc)[:300],
-                "generated": generated}
+        return {
+            "id": item["id"],
+            "exec_ok": False,
+            "valid_sql": False,
+            "detail": str(exc)[:300],
+            "generated": generated,
+        }
     expected = run_query(engine, item["gold_sql"], settings.max_rows, settings.query_timeout_s)
     ok, detail = compare(actual.columns, actual.rows, expected.columns, expected.rows, is_ordered(item["gold_sql"]))
     return {"id": item["id"], "exec_ok": ok, "valid_sql": True, "detail": detail, "generated": generated}
 
 
 def summary(cases):
-    return {"questions": len(cases), "valid_sql": sum(x["valid_sql"] for x in cases),
-            "correct_results": sum(x["exec_ok"] for x in cases),
-            "execution_accuracy": sum(x["exec_ok"] for x in cases) / len(cases), "cases": cases}
+    return {
+        "questions": len(cases),
+        "valid_sql": sum(x["valid_sql"] for x in cases),
+        "correct_results": sum(x["exec_ok"] for x in cases),
+        "execution_accuracy": sum(x["exec_ok"] for x in cases) / len(cases),
+        "cases": cases,
+    }

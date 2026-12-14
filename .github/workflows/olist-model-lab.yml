@@ -1,13 +1,21 @@
-name: BI Copilot vLLM structured-output retest
+# The model lab: LoRA and QLoRA fine-tuning of a small public model on BI Copilot's Olist NL-to-SQL task, and
+# the merged LoRA checkpoint served through vLLM. See experiments/olist-model-lab/README.md.
+#
+# Manual only. It needs no secret and calls no paid API, but each run trains twice on a CPU runner and takes
+# about 25 minutes. A run leaves its figures three ways: notices on the run, a step summary, and a branch named
+# model-lab-report/<run number> that holds the JSON reports and RESULTS.md under
+# experiments/olist-model-lab/results/ (open a pull request from that branch to put a run's figures on main).
+#
+# Nothing here touches the deployed application: the lab installs its own pinned dependencies in the job, and
+# reaches the application's graph through the setting LLM_VLLM_GUIDED_JSON, which is off unless set.
+name: Model lab (LoRA, QLoRA, vLLM)
 on:
   workflow_dispatch:
-  push:
-    branches: [experiment/olist-vllm-structured]
-    paths:
-      - 'experiments/olist-model-lab/**'
-      - '.github/workflows/olist-model-lab.yml'
 permissions:
   contents: read
+concurrency:
+  group: model-lab-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   adapt:
     runs-on: ubuntu-latest
@@ -15,27 +23,27 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [lora]
+        mode: [lora, qlora]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - name: Install training and BI Copilot dependencies
+      - name: Install the lab's pinned dependencies
         run: |
           python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install -e '.[dev]' transformers==4.57.3 peft==0.18.0 accelerate==1.12.0 bitsandbytes==0.50.0
-      - name: Test bounded structured-output retries and token accounting
-        run: pytest -q tests/test_vllm_structured.py
-      - name: Build actual Olist warehouse
+          python -m pip install -e '.[dev]' -r experiments/olist-model-lab/requirements.txt
+      - name: Unit tests of the opt-in constrained-output path
+        run: pytest -q experiments/olist-model-lab
+      - name: Build the Olist warehouse
         run: python data/build_olist.py
-      - name: Train and compare real SQL results before and after adaptation
+      - name: Train, and score model-written SQL before and after
         env:
           HF_HUB_DISABLE_XET: '1'
           TOKENIZERS_PARALLELISM: 'false'
           OMP_NUM_THREADS: '4'
         run: python experiments/olist-model-lab/train.py --mode ${{ matrix.mode }}
-      - name: Start trained LoRA checkpoint on real CPU vLLM
+      - name: Serve the merged LoRA checkpoint with vLLM
         if: matrix.mode == 'lora'
         run: |
           docker pull vllm/vllm-openai-cpu:v0.21.0-x86_64
@@ -44,13 +52,14 @@ jobs:
             -e VLLM_CPU_KVCACHE_SPACE=1 -e VLLM_CPU_OMP_THREADS_BIND=nobind -e OMP_NUM_THREADS=2 \
             vllm/vllm-openai-cpu:v0.21.0-x86_64 /model --served-model-name bicopilot-olist-lora \
             --dtype float32 --max-model-len 4096 --max-num-seqs 4 --max-num-batched-tokens 4096 --enable-prefix-caching --enforce-eager
-      - name: Test trained checkpoint against real Olist data and native BI Copilot graph
+      - name: Query the server, then run BI Copilot's graph on it
         if: matrix.mode == 'lora'
         run: python experiments/olist-model-lab/serve.py
-      - name: Publish measurements and server logs
+      - name: Publish the measurements and the server log
         if: always()
         run: |
-          docker logs olist-lab || true
+          docker logs olist-lab 2>&1 | tail -n 200 || true
+          docker rm -f olist-lab || true
           for report in model-lab-results/*.json; do
             if test -f "$report"; then
               echo "### $(basename "$report")" >> "$GITHUB_STEP_SUMMARY"
@@ -59,4 +68,47 @@ jobs:
               echo '```' >> "$GITHUB_STEP_SUMMARY"
             fi
           done
-          docker rm -f olist-lab || true
+          python experiments/olist-model-lab/report.py --annotate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: model-lab-${{ matrix.mode }}
+          path: model-lab-results/*.json
+          if-no-files-found: ignore
+
+  report:
+    needs: adapt
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write  # only to push the report branch
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: model-lab-*
+          path: model-lab-results
+          merge-multiple: true
+      - name: Write RESULTS.md from the reports
+        run: |
+          python experiments/olist-model-lab/report.py --markdown model-lab-results/RESULTS.md
+          cat model-lab-results/RESULTS.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Push the reports to a branch
+        run: |
+          mkdir -p experiments/olist-model-lab/results
+          cp model-lab-results/RESULTS.md experiments/olist-model-lab/results/
+          for report in model-lab-results/*.json; do
+            if test -f "$report"; then cp "$report" experiments/olist-model-lab/results/; fi
+          done
+          git config user.name "wenjun78"
+          git config user.email "151641864+wenjun78@users.noreply.github.com"
+          branch="model-lab-report/${GITHUB_RUN_NUMBER}"
+          if [ "${GITHUB_RUN_ATTEMPT:-1}" != "1" ]; then branch="${branch}-${GITHUB_RUN_ATTEMPT}"; fi
+          git checkout -b "$branch"
+          git add -f experiments/olist-model-lab/results
+          git commit -m "Model lab report: run ${GITHUB_RUN_NUMBER}, $(date -u +%Y-%m-%d)"
+          git push origin "$branch"

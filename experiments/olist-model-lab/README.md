@@ -1,13 +1,95 @@
-# BI Copilot Olist model adaptation and serving lab
+# Model lab: LoRA, QLoRA and vLLM on the Olist NL-to-SQL task
 
-Runs against the actual 99,441-order Olist dataset loaded by BI Copilot. This replaces the toy-schema experiment as task-specific evidence. It does not change the production OpenAI-backed service.
+A side experiment, not part of the application. It asks a question BI Copilot's answer path does not: can a
+small open model be taught to write this warehouse's SQL, and can the result be served? The application keeps
+writing SQL with its compiler and keeps the model it is deployed with; nothing in it depends on this folder.
 
-- 48 newly generated question/SQL pairs supervised by the existing governed metric compiler, each executed against the actual warehouse. No invented warehouse records. The question/SQL pairs are generated supervision, not historical user logs. Exact normalized gold queries and exact questions from the entire original benchmark are excluded from training. Shared schema and metric definitions are intentional; the benchmark is an existing, known development set, not an unseen external holdout.
-- Fixed 12-question subset of the original benchmark (IDs 1, 3, 4, 6, 8, 12, 17, 27, 30, 38, 42, 43). Real model-generated SQL (not the compiler's answer) evaluated before/after adaptation by the existing SQL guard, actual database execution and original result comparator. No accuracy target is assumed. Both successes and failures are reported. Prompt includes governed definitions and resolved plan, never gold SQL. LoRA baseline is FP32; QLoRA baseline uses the same NF4 quantization as its adapter.
-- Actual rank-4 PEFT training with frozen weight fingerprints, adapter updates, parameter count, real NF4 double quantization, and adapter reload equivalence. Same 0.5B public model revision as the earlier lab. Train and evaluation logs include only public data.
-- The trained LoRA checkpoint is merged into FP32 weights and served with official CPU vLLM. Evaluates the same Olist SQL subset with actual OpenAI-compatible completions, server-side concurrency/KV reuse counters, plus the unmodified BI Copilot LangGraph/OpenAILLM path on four KPI queries with fallback disabled. The native graph may use governed compiler SQL, so its results are reported separately from model-generated SQL. No assertion that QLoRA is served by vLLM, nor that the small model matches production quality.
-- All jobs run in isolated CI; no private Lenovo data, paid API keys, production config change or deployment. CPU results do not verify 7B/GPU performance. A successful training run does not imply SQL accuracy improved; read the measured before/after results.
+## What it does
 
-## Native graph structured-output retest
+1. **`train.py`** fine-tunes `Qwen/Qwen2.5-Coder-0.5B-Instruct` (a pinned revision) on a CPU, twice:
+   - **LoRA** on the FP32 model, rank 4 on the attention `q_proj` and `v_proj` matrices;
+   - **QLoRA**, the same adapters on the model loaded in 4-bit NF4 with double quantisation.
 
-The original LoRA run completed 3/4 native graph cases; case 4 returned truncated AnalysisOut JSON. This branch opts into vLLM's JSON-schema constrained decoding (`structured_outputs.json`), explicit 384/768-token budgets and one validation retry. All returned model responses count toward usage. For authoritative compiled SQL, request only a compact analytical summary; the existing grounded result renderer supplies the displayed figures and chart. Flexible SQL retains its full schema. Original four cases and reference comparator are unchanged, fallback remains disabled, and the production provider path is unchanged. The checkpoint must be rebuilt because the prior runner did not retain it. The LoRA job is rerun; QLoRA's successful training result is not repeated.
+   Before and after training, the model writes SQL for 12 benchmark questions. Each query goes through the
+   application's SQL guard, runs on the 99,441-order warehouse and is compared with the reference query's rows
+   by the benchmark's own comparator.
+2. **`serve.py`** queries the LoRA checkpoint, merged into the base weights and served by vLLM's CPU image
+   through its OpenAI-compatible API: the same 12 questions, four of them sent at once, with vLLM's own counters
+   read for requests in flight, KV-cache use and prefix-cache reuse. It then runs four questions through BI
+   Copilot's LangGraph path against that server, with the fallback to the built-in model switched off.
+3. **`report.py`** turns the JSON reports into notices on the run and into `RESULTS.md`.
+
+## Results
+
+Run 5, 14 December 2026 ([Actions run 49217812109](https://github.com/wenjun78/bicopilot/actions/runs/49217812109)).
+The full report and the JSON it was written from are in [`results/`](results/RESULTS.md).
+
+| | LoRA | QLoRA |
+|---|---|---|
+| Right rows on the 12 questions, before training | 0 | 1 |
+| Right rows on the 12 questions, after training | **5** | **7** |
+| Valid SQL, before and after | 2, then 10 | 6, then 10 |
+| Trainable parameters | 270,336 of 494,303,104 (0.0547%) | the same |
+| Peak process memory | 5,530 MiB | 4,361 MiB (21% lower) |
+
+Served by vLLM, the merged LoRA checkpoint returned the same 5 of 12. Four requests ran at once, 1,024 of the
+1,707 prompt tokens in that batch came from the prefix cache (59.99%), and output ran at 20.7 tokens a second.
+BI Copilot's graph answered 4 of 4 questions on the served model.
+
+The verification run of 13 December
+([Actions run 49173800720](https://github.com/wenjun78/bicopilot/actions/runs/49173800720), figures in its
+notices) gave the same counts: 0 to 5 and 1 to 7 of 12, and 1,024 of 1,707 cached tokens. Memory and timing
+move a little between runs (5,585 and 4,397 MiB there).
+
+## Run it
+
+On GitHub: Actions, **Model lab (LoRA, QLoRA, vLLM)**, Run workflow. It needs no secret, takes about
+20 minutes, and pushes its reports to a branch named `model-lab-report/<run number>`.
+
+Locally, on Linux with about 6 GB of free memory (Docker is needed for the serving half only):
+
+```bash
+pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+pip install -e '.[dev]' -r experiments/olist-model-lab/requirements.txt
+python data/build_olist.py
+python experiments/olist-model-lab/train.py --mode lora
+python experiments/olist-model-lab/train.py --mode qlora
+# serving: start the vLLM container as .github/workflows/olist-model-lab.yml does, then
+python experiments/olist-model-lab/serve.py
+python experiments/olist-model-lab/report.py --markdown model-lab-results/RESULTS.md
+```
+
+The model revision, the library versions (`requirements.txt`), the vLLM image and the seeds are pinned.
+
+## What keeps it honest
+
+- **Training data.** 48 question and SQL pairs written by the semantic compiler for states and quarters the
+  benchmark does not use, each run against the warehouse and kept only if it returns data. No benchmark question
+  and no reference query is among them; `olist_task.py` asserts it.
+- **Test questions.** Twelve benchmark questions (ids 1, 3, 4, 6, 8, 12, 17, 27, 30, 38, 42, 43), fixed before
+  training. The prompt carries the question, the governed definitions and the resolved plan, never the
+  reference SQL.
+- **Like for like.** LoRA is compared with the FP32 model, QLoRA with the same 4-bit model it trains on.
+- **Checks inside the run.** `train.py` fingerprints every frozen tensor before and after training and fails if
+  one changed, fails if no adapter tensor changed, and reloads the saved adapter to confirm it gives the same
+  logits. `serve.py` fails unless at least two requests ran at once and the prefix cache was hit.
+- **Failures are reported.** No accuracy target is asserted; the report carries every generated query, right
+  or wrong.
+
+## What it does not show
+
+- **Scale.** A 0.5B model on a CPU. Nothing here says how a 7B model on a GPU behaves.
+- **Generalisation.** The 12 questions belong to the set the compiler was developed against: a development set,
+  not an unseen holdout.
+- **A replacement for the application's path.** 5 and 7 of 12 is far below the compiler, which writes the SQL
+  in the application. The lab shows the method end to end, not a model to deploy.
+- **QLoRA serving.** Only the merged FP32 LoRA checkpoint is served.
+
+## The application is untouched
+
+- The lab's libraries are installed in its own job from `requirements.txt`; the application and its Docker
+  image gain no dependency.
+- The graph test reaches the application through one setting, `LLM_VLLM_GUIDED_JSON` (JSON-schema constrained
+  output with a token budget and one validation retry, for vLLM). It is off unless set, and
+  `test_guided_json.py` checks both that default and that the provider path is the one it was with it off.
+  CI runs those tests as their own step; the application's own suite in `tests/` is unchanged.

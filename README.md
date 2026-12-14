@@ -65,7 +65,8 @@ path, not measured LLM accuracy, and nothing here is a claim of business impact.
 | Usage, latency, cost | `usage.py`, `perf.py` | Every question records its model calls, tokens and (once a price is set) cost. `python -m bicopilot.perf` and `/admin/api/performance` report p50/p95 latency, tokens and cost per question by answer path |
 | Tracing | `tracing.py`, `deploy/langfuse/` | Optional Langfuse: one trace per question, agent steps as spans, model calls as generations. Off unless the keys are set. `deploy/langfuse/` runs Langfuse itself with Docker Compose; CI starts it on every push, asks questions with tracing on and reads each trace back through Langfuse's API, step for step ([details](deploy/langfuse/README.md)) |
 | Kubernetes | `deploy/k8s/` | Two API replicas behind a Service with one shared Redis cache: probes on `/healthz`, a rolling update that never drops below two ready pods, non-root pods, a disruption budget. CI applies the manifests to a kind cluster on every push and checks that the replicas share the cache and that a rolling restart loses no request ([details](deploy/k8s/README.md)) |
-| Tests | `tests/` | 103 tests: resolver, compiler, guard, tools, rerankers, Milvus store, cache, limits, fallback, console, masking, exports, attachments, admin analytics, graph, API, A2A, usage, latency report, tracing, evaluation, report redaction, grounded answers (a stand-in model that invents figures and insists on rewriting SQL). CI runs SQLite + Milvus Lite, Postgres + pgvector + Redis, and the DeepEval and Langfuse adapters; separate jobs check the Kubernetes manifests and the self-hosted Langfuse |
+| Model lab | `experiments/olist-model-lab/` | A side experiment, not part of the application: LoRA and QLoRA adapters (rank 4, 0.05% of the weights) teach a 0.5B open model to write this warehouse's SQL on a CPU runner, and the merged LoRA checkpoint is served through vLLM. Model-written SQL returned the right rows on 5 and 7 of 12 benchmark questions after training, from 0 and 1 before; [below](#model-lab-lora-qlora-and-vllm) |
+| Tests | `tests/` | 103 tests: resolver, compiler, guard, tools, rerankers, Milvus store, cache, limits, fallback, console, masking, exports, attachments, admin analytics, graph, API, A2A, usage, latency report, tracing, evaluation, report redaction, grounded answers (a stand-in model that invents figures and insists on rewriting SQL). CI runs SQLite + Milvus Lite, Postgres + pgvector + Redis, and the DeepEval and Langfuse adapters; separate jobs check the Kubernetes manifests and the self-hosted Langfuse, and the model lab's six unit tests run as a step of their own |
 
 ![SQL console with schema browser](docs/console.png)
 
@@ -193,6 +194,36 @@ Langfuse returned the same model calls and tokens the copilot counted itself:
 reports and logs are on the branches `llm-eval-report/5` and `llm-eval-report/6`. The judge's calls are not
 traced.
 
+## Model lab: LoRA, QLoRA and vLLM
+
+A side experiment in [`experiments/olist-model-lab/`](experiments/olist-model-lab/README.md), separate from the
+application. The evaluation above cannot say whether a model can write this warehouse's SQL, because on those
+questions the compiler writes it. The lab asks that directly, with a small open model it fine-tunes itself:
+`Qwen2.5-Coder-0.5B-Instruct`, rank-4 LoRA adapters (270,336 trainable parameters, 0.0547% of the model), once
+on the FP32 model and once on the 4-bit NF4 model (QLoRA), on a CPU runner. Every query the model writes goes
+through the SQL guard, runs on the warehouse and is compared with the reference rows.
+
+| Run 5, 14 December 2026 | LoRA | QLoRA |
+|---|---|---|
+| Right rows on 12 benchmark questions, before training | 0 | 1 |
+| Right rows on the same 12, after training | **5** | **7** |
+| Peak process memory | 5,530 MiB | 4,361 MiB (21% lower) |
+
+The merged LoRA checkpoint was then served by vLLM through its OpenAI-compatible API: the same 5 of 12 through
+the server, four requests running at once, 1,024 of the 1,707 prompt tokens in that batch reused from the
+prefix cache (59.99%), and 4 of 4 questions answered by BI Copilot's own graph on the served model.
+
+**How to read it.** This is the method end to end at the smallest scale that runs for free: a 0.5B model on a
+CPU, 48 training pairs written by the compiler, 12 questions from the benchmark's own development set, one run
+per mode. It says nothing about a 7B model on a GPU, and 5 and 7 of 12 is far below the compiler, which is why
+the application's answer path is unchanged. The lab's libraries are installed in its own job, and the one
+setting it adds to the application (`LLM_VLLM_GUIDED_JSON`) is off unless set.
+
+The figures are from [`results/RESULTS.md`](experiments/olist-model-lab/results/RESULTS.md), written by
+[run 5](https://github.com/wenjun78/bicopilot/actions/runs/49217812109) of the manual workflow **Model lab
+(LoRA, QLoRA, vLLM)**; the JSON beside it holds every query the model wrote. An earlier run of the same code
+gave the same counts.
+
 ## How a question flows
 
 ```
@@ -305,6 +336,8 @@ web/             React UI (Vite): App, ResultView, MethodPanel, SqlConsole, Dict
 admin/           Authenticated analytics dashboard UI (HTML, CSS, JavaScript)
 deploy/k8s/      Kubernetes manifests (kustomize), check.sh (what CI verifies on a kind cluster)
 deploy/langfuse/ self-hosted Langfuse (Docker Compose), up.sh, check.py (what CI verifies: every trace read back)
+experiments/olist-model-lab/  the model lab, apart from the application: train.py (LoRA, QLoRA), serve.py (vLLM),
+                 report.py, its own requirements.txt and unit tests, results/ (the published run)
 ```
 
 

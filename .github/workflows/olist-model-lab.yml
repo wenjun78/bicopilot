@@ -2,7 +2,7 @@
 # the merged LoRA checkpoint served through vLLM. See experiments/olist-model-lab/README.md.
 #
 # Manual only. It needs no secret and calls no paid API, but each run trains twice on a CPU runner and takes
-# about 25 minutes. A run leaves its figures three ways: notices on the run, a step summary, and a branch named
+# about 20 minutes. A run leaves its figures three ways: notices on the run, a step summary, and a branch named
 # model-lab-report/<run number> that holds the JSON reports and RESULTS.md under
 # experiments/olist-model-lab/results/ (open a pull request from that branch to put a run's figures on main).
 #

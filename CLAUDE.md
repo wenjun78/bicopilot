@@ -24,6 +24,13 @@ portfolio links to. `wenjun78/bi-copilot` is the legacy repository; do not push 
   Langfuse's API with an observation for each step the copilot recorded. Change the stack and the check
   together, commit no credential (`up.sh` generates them), and describe it as a test instance, never as a
   production deployment.
+- `experiments/olist-model-lab/` is a lab, not the application: LoRA and QLoRA on a 0.5B open model on a CPU runner,
+  and the merged LoRA checkpoint on vLLM, run by the manual workflow `olist-model-lab.yml`. Its figures go into a
+  README only from a `RESULTS.md` that workflow produced (branch `model-lab-report/<n>`, copied to
+  `experiments/olist-model-lab/results/`); say which run, and never present them as the application's accuracy, as
+  a production result, or as a 7B or GPU result. Its libraries stay in its own `requirements.txt` (never in
+  `pyproject.toml` or the Docker image), its unit tests beside it (`pytest experiments/olist-model-lab`, a CI step
+  of their own, so `tests/` stays the application's suite), and `LLM_VLLM_GUIDED_JSON` stays off by default.
 - The only data is the public Olist Brazilian e-commerce dataset (`data/raw/olist.zip`, CC BY-NC-SA 4.0), loaded by
   `data/build_olist.py`. Never add Lenovo or any other private company data, names or numbers.
 - Relative time is pinned to the as-of date in `semantic/metrics.yaml` (`as_of_default: 2018-08-31`); tests use the same.

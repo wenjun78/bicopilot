@@ -1,0 +1,167 @@
+{
+  "served_model": "bicopilot-olist-lora",
+  "warehouse_orders": 99441,
+  "inference_requests": 12,
+  "sql_execution": {
+    "questions": 12,
+    "valid_sql": 10,
+    "correct_results": 5,
+    "execution_accuracy": 0.4166666666666667,
+    "cases": [
+      {
+        "id": 1,
+        "exec_ok": false,
+        "valid_sql": true,
+        "detail": "row mismatch (None,) vs (5962902.01,)",
+        "generated": "SELECT SUM(oi.price) AS revenue\nFROM fact_order_items oi\nJOIN dim_date d ON oi.purchase_date = d.date_key\nJOIN dim_customer c ON oi.customer_key = c.customer_key\nWHERE oi.status = 'delivered' AND c.customer_state = 'Brasil' AND c.region = 'S\u00e3o Paulo' AND c.customer_city = 'S\u00e3o Paulo' AND d.year = 2017",
+        "latency_s": 7.552189316000067,
+        "completion_tokens": 87
+      },
+      {
+        "id": 3,
+        "exec_ok": true,
+        "valid_sql": true,
+        "detail": "",
+        "generated": "SELECT AVG(o.product_value) AS avg_order_value\nFROM fact_orders o\nJOIN dim_date d ON o.purchase_date = d.date_key\nWHERE o.status = 'delivered' AND d.year = 2018",
+        "latency_s": 6.115798583000014,
+        "completion_tokens": 47
+      },
+      {
+        "id": 4,
+        "exec_ok": true,
+        "valid_sql": true,
+        "detail": "",
+        "generated": "SELECT COUNT(DISTINCT o.customer_key) AS customers\nFROM fact_orders o\nJOIN dim_date d ON o.purchase_date = d.date_key\nJOIN dim_customer c ON o.customer_key = c.customer_key\nWHERE o.status = 'delivered' AND c.customer_state = 'SP' AND d.year = 2017",
+        "latency_s": 8.31970940799988,
+        "completion_tokens": 69
+      },
+      {
+        "id": 6,
+        "exec_ok": false,
+        "valid_sql": true,
+        "detail": "row mismatch (None,) vs (92.27,)",
+        "generated": "SELECT SUM(CASE WHEN o.delivered_late = 0 THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(o.delivered_late), 0) AS on_time_delivery_rate\nFROM fact_orders o\nJOIN dim_date d ON o.purchase_date = d.date_key\nJOIN dim_customer c ON o.customer_key = c.customer_key\nWHERE o.status = 'delivered' AND o.delivered_late IS NOT NULL AND c.customer_state = 'ON' AND c.region = 'ON' AND c.customer_city = 'ON' AND c.is_repeat = 'ON' AND d.year = 2018",
+        "latency_s": 15.913659250999899,
+        "completion_tokens": 137
+      },
+      {
+        "id": 8,
+        "exec_ok": true,
+        "valid_sql": true,
+        "detail": "",
+        "generated": "SELECT SUM(oi.freight_value) * 100.0 / NULLIF(SUM(oi.price), 0) AS freight_ratio\nFROM fact_order_items oi\nJOIN dim_date d ON oi.purchase_date = d.date_key\nJOIN dim_customer c ON oi.customer_key = c.customer_key\nWHERE oi.status = 'delivered' AND c.region = 'North'",
+        "latency_s": 9.07005133199982,
+        "completion_tokens": 79
+      },
+      {
+        "id": 12,
+        "exec_ok": false,
+        "valid_sql": true,
+        "detail": "row count 0 vs gold 5",
+        "generated": "SELECT c.region AS region, SUM(oi.price) AS revenue\nFROM fact_order_items oi\nJOIN dim_date d ON oi.purchase_date = d.date_key\nJOIN dim_customer c ON oi.customer_key = c.customer_key\nWHERE oi.status = 'delivered' AND c.region = 'Southeast' AND c.region = 'South' AND c.region = 'Northeast' AND c.region = 'North' AND c.region = 'Center-West'\nGROUP BY c.region\nORDER BY revenue DESC\nLIMIT 100",
+        "latency_s": 13.642404475000149,
+        "completion_tokens": 108
+      },
+      {
+        "id": 17,
+        "exec_ok": false,
+        "valid_sql": false,
+        "detail": "no such column: o.seller_key",
+        "generated": "SELECT s.seller_state AS seller_state, SUM(CASE WHEN o.delivered_late = 1 THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(o.delivered_late), 0) AS late_delivery_rate\nFROM fact_orders o\nJOIN dim_date d ON o.purchase_date = d.date_key\nJOIN dim_seller s ON o.seller_key = s.seller_key\nWHERE o.status = 'delivered' AND o.delivered_late IS NOT NULL AND s.seller_state = '2018'\nGROUP BY s.seller_state\nORDER BY late_delivery_rate DESC\nLIMIT 100",
+        "latency_s": 18.053416599000002,
+        "completion_tokens": 138
+      },
+      {
+        "id": 27,
+        "exec_ok": false,
+        "valid_sql": true,
+        "detail": "row count 0 vs gold 5",
+        "generated": "SELECT p.category AS category, SUM(oi.price) AS revenue\nFROM fact_order_items oi\nJOIN dim_date d ON oi.purchase_date = d.date_key\nJOIN dim_product p ON oi.product_key = p.product_key\nWHERE oi.status = 'delivered' AND p.category = 'Electronics' AND d.year = 2018 AND d.quarter = 2\nGROUP BY p.category\nORDER BY revenue DESC\nLIMIT 5",
+        "latency_s": 10.19394041999999,
+        "completion_tokens": 93
+      },
+      {
+        "id": 30,
+        "exec_ok": false,
+        "valid_sql": false,
+        "detail": "no such column: o.product_key",
+        "generated": "SELECT p.category AS category, AVG(o.review_score) AS avg_review_score\nFROM fact_orders o\nJOIN dim_date d ON o.purchase_date = d.date_key\nJOIN dim_product p ON o.product_key = p.product_key\nWHERE o.review_score IS NOT NULL\nGROUP BY p.category\nORDER BY avg_review_score DESC\nLIMIT 5",
+        "latency_s": 8.49621897399993,
+        "completion_tokens": 71
+      },
+      {
+        "id": 38,
+        "exec_ok": true,
+        "valid_sql": true,
+        "detail": "",
+        "generated": "SELECT d.year_quarter AS quarter, SUM(oi.price) AS revenue\nFROM fact_order_items oi\nJOIN dim_date d ON oi.purchase_date = d.date_key\nWHERE oi.status = 'delivered'\nGROUP BY d.year_quarter\nORDER BY d.year_quarter\nLIMIT 100",
+        "latency_s": 5.175182869000082,
+        "completion_tokens": 63
+      },
+      {
+        "id": 42,
+        "exec_ok": true,
+        "valid_sql": true,
+        "detail": "",
+        "generated": "SELECT d.year_month AS month, SUM(CASE WHEN o.delivered_late = 1 THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(o.delivered_late), 0) AS late_delivery_rate\nFROM fact_orders o\nJOIN dim_date d ON o.purchase_date = d.date_key\nWHERE o.status = 'delivered' AND o.delivered_late IS NOT NULL AND d.year = 2018\nGROUP BY d.year_month\nORDER BY d.year_month\nLIMIT 100",
+        "latency_s": 9.207355592999875,
+        "completion_tokens": 116
+      },
+      {
+        "id": 43,
+        "exec_ok": false,
+        "valid_sql": true,
+        "detail": "row count 1 vs gold 3",
+        "generated": "SELECT d.year_quarter AS quarter, COUNT(DISTINCT o.customer_key) AS customers\nFROM fact_orders o\nJOIN dim_date d ON o.purchase_date = d.date_key\nWHERE o.status = 'delivered' AND d.year = 2018 AND d.quarter = 1\nGROUP BY d.year_quarter\nORDER BY d.year_quarter\nLIMIT 100",
+        "latency_s": 6.571554354,
+        "completion_tokens": 82
+      }
+    ]
+  },
+  "peak_running_requests": 4.0,
+  "peak_kv_cache_usage_fraction": 0.02941176470588236,
+  "prefix_cache_hit_tokens": 1024.0,
+  "prefix_cache_queried_tokens": 1707.0,
+  "prefix_cache_hit_percent": 59.98828353837141,
+  "concurrent_output_tokens_per_second": 20.72565632931744,
+  "native_bicopilot_graph": {
+    "questions": 4,
+    "verified_real_model_answers": 4,
+    "cases": [
+      {
+        "id": 1,
+        "exec_ok": true,
+        "status": "answered",
+        "model_calls": 2,
+        "llm": "openai",
+        "detail": ""
+      },
+      {
+        "id": 3,
+        "exec_ok": true,
+        "status": "answered",
+        "model_calls": 2,
+        "llm": "openai",
+        "detail": ""
+      },
+      {
+        "id": 4,
+        "exec_ok": true,
+        "status": "answered",
+        "model_calls": 2,
+        "llm": "openai",
+        "detail": ""
+      },
+      {
+        "id": 6,
+        "exec_ok": true,
+        "status": "answered",
+        "model_calls": 2,
+        "llm": "openai",
+        "detail": ""
+      }
+    ],
+    "guided_json": true,
+    "fake_fallback_enabled": false
+  }
+}

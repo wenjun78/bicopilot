@@ -8,6 +8,10 @@
   not about the connection, and with every value the settings hold masked (`public_text`).
 - The server log keeps the whole error, message and traceback, with credentials masked (`redact`, `LogRedaction`).
   Hosts, user names and account ids stay in the log: whoever operates the service needs them.
+
+Not covered: a logger other than `bicopilot` and `uvicorn.error` (one named below `bicopilot`, or a library's own),
+text printed outside logging, and Langfuse traces, which carry a failed step's error text as the SDK records it.
+The README says the same under Limits.
 """
 
 from __future__ import annotations

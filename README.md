@@ -339,7 +339,7 @@ and by itself only when the check or its workflow changes on `main`.
 - *The server log* keeps the whole error, message and traceback, with credentials masked: passwords in URLs and
   in `key=value` pairs, `Authorization` headers, key-shaped strings, and every credential the settings hold. The
   mask is on the application's logger and on uvicorn's error logger. Hosts, user names and account ids stay in the
-  log.
+  log. What the mask does not reach is listed under [Limits](#limits).
 
 **Static copy in the portfolio**: the same UI build (`cd web && VITE_BASE=/portfolio/bi-copilot/ VITE_API_URL=https://bicopilot.onrender.com npm run build`)
 is copied into the portfolio site at `wenjun78.github.io/portfolio/bi-copilot/`. It talks to the Render API; without a
@@ -405,6 +405,15 @@ A model name in the Blueprint is a *requested* model, not proof that the provide
   through the orders join, and anything beyond that is left to the model path.
 - Review text is Portuguese; only category names are translated. Images need a vision-capable model key.
 - Olist's licence is non-commercial (CC BY-NC-SA 4.0); this is a portfolio project.
+- The credential mask on the server log is on two loggers, `bicopilot` and `uvicorn.error`, and nowhere else. A
+  library that logs through its own logger (SQLAlchemy's pool, the Langfuse and OpenAI clients, httpx) is not
+  masked: what it reports at WARNING or above reaches the server log as the library wrote it. So does a logger
+  named below `bicopilot` (`bicopilot.x`), and anything printed to stderr outside logging. The mask knows the
+  usual shapes of a credential and the values in the settings, not every format.
+- With Langfuse tracing on, a step that fails sends the error's own text to the Langfuse project, unmasked: the
+  SDK records it as the observation's status message. The hooks the SDK (5.x) has for this, `mask` for inputs,
+  outputs and metadata and `mask_otel_spans` for a span's raw attributes, are not used here. Tracing is off unless
+  both Langfuse keys are set; treat the Langfuse project as something only the operator reads.
 
 ## License
 

@@ -39,7 +39,9 @@ portfolio links to. `wenjun78/bi-copilot` is the legacy repository; do not push 
   one driver text that is shown is a database's complaint about a statement, and only through `sql_error` (in
   `db.run_query`). Log errors through the `bicopilot` logger, whose filter masks credentials; do not print an
   exception or log it elsewhere. A new error path gets a check inside an existing test, with the made-up values of
-  the `fictitious` fixture in `tests/conftest.py`: no real host, key or account id goes into a test.
+  the `fictitious` fixture in `tests/conftest.py`: no real host, key or account id goes into a test. The mask is on
+  the `bicopilot` and `uvicorn.error` loggers only: a logger named below `bicopilot`, another library's logger and
+  Langfuse traces are not masked (README, Limits), so never describe the logs or the traces as free of credentials.
 - `experiments/olist-model-lab/` is a lab, not the application: LoRA and QLoRA on a 0.5B open model on a CPU runner,
   and the merged LoRA checkpoint on vLLM, run by the manual workflow `olist-model-lab.yml`. Its figures go into a
   README only from a `RESULTS.md` that workflow produced (branch `model-lab-report/<n>`, copied to

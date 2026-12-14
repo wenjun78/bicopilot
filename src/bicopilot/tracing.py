@@ -6,8 +6,9 @@ model call as a generation with its prompt, output, token counts and latency. La
 LangChain callback on the graph run, so the agents do not know it exists and the zero-infra path never imports it.
 
 What leaves the process when tracing is on: the question, the prompts (which include the result rows shown to
-the analyst agent) and the answers. The demo data is the public Olist dataset; think before pointing this at
-anything private.
+the analyst agent) and the answers, and for a step that fails the error's own text, which the SDK records as the
+observation's status message. The masks in disclosure.py do not apply to any of it. The demo data is the public
+Olist dataset; think before pointing this at anything private.
 
 `LangfuseReader` goes the other way: it reads a project's observations back through Langfuse's public API, so a
 script can prove that what the copilot did is what arrived (deploy/langfuse/check.py, eval/llm_eval.py). It uses

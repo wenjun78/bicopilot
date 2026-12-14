@@ -301,7 +301,8 @@ builds the copilot in the background (`/healthz` answers 503 `starting` until th
 database loads the warehouse with `COPY`, profiles the columns and embeds the chunks, and caches the last two,
 so later cold starts take seconds. A warehouse built for an older schema is detected by version and rebuilt. A start
 that fails is reported as 503 `failed` with the kind of error only (its class name): the message and traceback, which
-can name a host, a user or a key, go to the server log and never into a public answer. Public-exposure controls set by
+can name a host, a user or a key, go to the server log, credentials masked, and never into a public answer.
+Public-exposure controls set by
 the blueprint: 6 questions/minute and 25/day per visitor (hashed IP), 300 model-backed answers/day site-wide,
 `/runs` behind `ADMIN_TOKEN`.
 
@@ -324,6 +325,22 @@ revision is serving, not just that a deploy was asked for. That check asks the m
 model path: two live questions, no fallback allowed, figures compared with reference SQL. It is started by hand,
 and by itself only when the check or its workflow changes on `main`.
 
+**What an error may say**: `src/bicopilot/disclosure.py` decides it, for three audiences.
+
+- *A public answer* names the kind of error and a fixed sentence about it, never the exception's own text, because
+  a driver or a provider writes that text out of configuration (a host, a user, an account id, a key). So the
+  last-resort 500 of `/chat` reads `copilot failed: <ErrorType> (the details are in the server log)`;
+  `fallback_error` after a model failure reads like `RateLimitError: the model provider is limiting requests (rate
+  limit or quota)`, with the `fake (fallback)` label and the note in the answer unchanged; a skipped exploration in
+  the trace and an attachment a parser could not read are reported the same way.
+- *A database's complaint about a statement* (`no such column: x`) is the one driver text that is shown: the SQL
+  console and the repair loop need it. A complaint about the connection is replaced by `the warehouse could not be
+  reached`, and configured hosts, users and credentials are masked in whatever is shown.
+- *The server log* keeps the whole error, message and traceback, with credentials masked: passwords in URLs and
+  in `key=value` pairs, `Authorization` headers, key-shaped strings, and every credential the settings hold. The
+  mask is on the application's logger and on uvicorn's error logger. Hosts, user names and account ids stay in the
+  log.
+
 **Static copy in the portfolio**: the same UI build (`cd web && VITE_BASE=/portfolio/bi-copilot/ VITE_API_URL=https://bicopilot.onrender.com npm run build`)
 is copied into the portfolio site at `wenjun78.github.io/portfolio/bi-copilot/`. It talks to the Render API; without a
 reachable API it serves the pre-computed bundle (chat only), while the SQL console, dictionary and attachments need
@@ -337,7 +354,8 @@ data/            schema.sql, build_olist.py, raw/olist.zip (source, CC BY-NC-SA 
 src/bicopilot/   config, db (versioned warehouse, COPY loads), semantic (resolver, compiler, method detail),
                  dictionary, retrieval, rerank, tools, cache, limits, access, export, attachments, sqlguard, llm,
                  prompts, service, api, a2a, analytics, usage (tokens, cost), perf (latency report),
-                 tracing (Langfuse), evaluation (result comparison, DeepEval scoring, report)
+                 tracing (Langfuse), evaluation (result comparison, DeepEval scoring, report),
+                 disclosure (what an error may say in an answer; credentials masked in the log)
 src/bicopilot/agents/  state, planner, sql_agent, analyst, grounded (answers from rows), graph (supervisor)
 agents/          reporting_agent.py (second agent, talks A2A)
 eval/            questions.jsonl, run.py (deterministic gate), llm_eval.py (model path, judged), export_demo.py

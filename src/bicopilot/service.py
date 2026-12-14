@@ -36,6 +36,7 @@ from .cache import cache_key, make_cache
 from .config import Settings
 from .db import WAREHOUSE_VERSION, cache_get, cache_set, ensure_warehouse, make_engine, max_order_date, run_query
 from .dictionary import build_dictionary, dictionary_chunks
+from .disclosure import describe, remember
 from .llm import FakeLLM, make_llm
 from .rerank import make_reranker
 from .retrieval import Retriever
@@ -92,6 +93,7 @@ def _add_missing_columns(engine) -> None:
 class Copilot:
     def __init__(self, settings: Settings | None = None, *, bootstrap: bool = True):
         self.settings = settings or Settings()
+        remember(self.settings)  # before anything can fail: the values no answer or log line may repeat
         self.engine = make_engine(self.settings)
         if bootstrap:
             loaded = ensure_warehouse(self.engine)
@@ -222,8 +224,10 @@ class Copilot:
             except Exception as exc:
                 if self.fallback_graph is None:
                     raise
+                # The provider's own words go to the log (credentials masked). The answer says that the
+                # fallback happened and what kind of failure caused it: fallback_error is public.
                 log.exception("model path failed; answering with the deterministic path")
-                fallback_error = f"{type(exc).__name__}: {str(exc)[:200]}"
+                fallback_error = describe(exc)
                 final = self.fallback_graph.invoke(dict(state), config=run_config)
                 llm_name = "fake (fallback)"
                 if final.get("status") == "answered":

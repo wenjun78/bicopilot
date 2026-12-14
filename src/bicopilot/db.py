@@ -8,6 +8,7 @@ anything reaches `run_query`; this module still refuses anything that is not a s
 from __future__ import annotations
 
 import csv
+import logging
 import threading
 import time
 from dataclasses import dataclass, field
@@ -18,7 +19,9 @@ from sqlalchemy import Engine, column, create_engine, event, insert, table, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from .config import ROOT, Settings
+from .disclosure import sql_error
 
+log = logging.getLogger("bicopilot")
 CSV_DIR = ROOT / "data" / "csv"
 SCHEMA_SQL = ROOT / "data" / "schema.sql"
 TABLE_ORDER = [
@@ -236,9 +239,14 @@ def run_query(engine: Engine, sql: str, max_rows: int, timeout_s: int) -> QueryR
                 break
             rows.append([_jsonable(v) for v in row])
     except SQLAlchemyError as exc:
-        message = str(getattr(exc, "orig", exc)).splitlines()[0]
-        if "interrupted" in message.lower() or "statement timeout" in message.lower():
+        said = (str(getattr(exc, "orig", exc)).splitlines() or [""])[0]
+        if "interrupted" in said.lower() or "statement timeout" in said.lower():
             raise QueryError(f"Query exceeded {timeout_s}s timeout") from exc
+        # A QueryError's text is public: the console, the repair loop and the final answer all show it. What
+        # the database said about the statement goes through; what it said about the connection does not.
+        message = sql_error(said)
+        if message != said:
+            log.warning("a query error was reworded for the answer; the database said: %s", said)
         raise QueryError(message) from exc
     finally:
         if timer:

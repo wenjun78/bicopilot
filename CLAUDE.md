@@ -27,12 +27,19 @@ portfolio links to. `wenjun78/bi-copilot` is the legacy repository; do not push 
 - `/healthz` is public. Its `commit` field (`config.deployed_commit`, from Render's `RENDER_GIT_COMMIT`) is the
   only deployment detail in it: never add a setting value, a URL, a branch or a service id, and keep every
   existing key. `tests/test_api.py` pins the key set, so a new key is a decision. A failed start is reported
-  there, and in the 503 of the data endpoints, by its error class only (`api.public_error`): the message and
+  there, and in the 503 of the data endpoints, by its error class only (`disclosure.public_error`): the message and
   traceback go to the server log, and exception text from startup never goes into a response. `deploy.yml` waits
   for the live site to report the pushed commit (free, no model call); `live-smoke.yml` checks the model path on
   that revision with two live questions on the deployed key, so it is started by hand; it starts by itself only
   when that workflow or `scripts/check_live_queries.py` changes on `main`. Say a deployment is live only when the
   health check reported its commit.
+- What an error may say is decided in `src/bicopilot/disclosure.py`. A response never carries an exception's own
+  text: use `public_error` (the class name) or `describe` (the class name and a fixed sentence), as `/chat`'s 500,
+  `fallback_error`, the trace and `/attachments` do, and keep the schema and the fallback label as they are. The
+  one driver text that is shown is a database's complaint about a statement, and only through `sql_error` (in
+  `db.run_query`). Log errors through the `bicopilot` logger, whose filter masks credentials; do not print an
+  exception or log it elsewhere. A new error path gets a check inside an existing test, with the made-up values of
+  the `fictitious` fixture in `tests/conftest.py`: no real host, key or account id goes into a test.
 - `experiments/olist-model-lab/` is a lab, not the application: LoRA and QLoRA on a 0.5B open model on a CPU runner,
   and the merged LoRA checkpoint on vLLM, run by the manual workflow `olist-model-lab.yml`. Its figures go into a
   README only from a `RESULTS.md` that workflow produced (branch `model-lab-report/<n>`, copied to

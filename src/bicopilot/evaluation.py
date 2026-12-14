@@ -23,6 +23,7 @@ from typing import Any
 
 from . import perf
 from .db import run_query
+from .disclosure import describe
 
 CORRECTNESS, FAITHFULNESS, RELEVANCY = "correctness", "faithfulness", "relevancy"
 METRICS = (CORRECTNESS, FAITHFULNESS, RELEVANCY)
@@ -242,7 +243,7 @@ class DeepEvalScorer(Scorer):
                     value, None if value is None else value >= self.threshold, str(metric.reason or "")[:500]
                 )
             except Exception as exc:  # one failed judge call must not lose the rest of the run
-                out[name] = Score(None, None, f"judge error: {type(exc).__name__}: {str(exc)[:200]}")
+                out[name] = Score(None, None, f"judge error: {describe(exc)}")  # reports are published
         return out
 
 

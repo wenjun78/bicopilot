@@ -16,14 +16,23 @@ from __future__ import annotations
 
 import base64
 import io
+import logging
 from dataclasses import dataclass
 from typing import Any
 
+from .disclosure import public_error
+
+log = logging.getLogger("bicopilot")
 MAX_BYTES = 8 * 1024 * 1024
 MAX_PDF_PAGES = 6
 MAX_CHARS = 6000
 IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
 TEXT_TYPES = {"text/plain", "text/csv", "text/markdown", "application/json"}
+
+
+class AttachmentError(ValueError):
+    """A file this module will not read, said in its own words (too large, a type it does not handle). The API
+    shows these as they are; anything else a parser raises is shown by its kind only."""
 
 
 @dataclass
@@ -40,7 +49,7 @@ class Extracted:
 
 def extract(filename: str, content_type: str, data: bytes, llm: Any | None = None) -> Extracted:
     if len(data) > MAX_BYTES:
-        raise ValueError(f"file is larger than {MAX_BYTES // (1024 * 1024)} MB")
+        raise AttachmentError(f"file is larger than {MAX_BYTES // (1024 * 1024)} MB")
     ct = (content_type or "").split(";")[0].strip().lower()
     name = filename or "attachment"
     if ct == "application/pdf" or name.lower().endswith(".pdf"):
@@ -50,7 +59,7 @@ def extract(filename: str, content_type: str, data: bytes, llm: Any | None = Non
     if ct in TEXT_TYPES or name.lower().endswith((".txt", ".csv", ".md", ".json")):
         text = data.decode("utf-8", errors="replace")
         return Extracted("text", name, len(text), _clip(text))
-    raise ValueError(f"unsupported attachment type {ct or name}")
+    raise AttachmentError(f"unsupported attachment type {ct or name}")
 
 
 def _pdf(name: str, data: bytes) -> Extracted:
@@ -83,8 +92,9 @@ def _image(name: str, ct: str, data: bytes, llm: Any | None) -> Extracted:
         )
     try:
         text = describe_image(llm, ct, data)
-    except Exception as exc:
-        return Extracted("image", name, 0, "", f"image could not be read: {type(exc).__name__}")
+    except Exception as exc:  # the note names the kind of error; the provider's own words go to the log
+        log.warning("image could not be read", exc_info=True)
+        return Extracted("image", name, 0, "", f"image could not be read: {public_error(exc)}")
     return Extracted("image", name, len(text), _clip(text))
 
 

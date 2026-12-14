@@ -35,6 +35,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from bicopilot.config import Settings
+from bicopilot.disclosure import redact
 from bicopilot.evaluation import (
     METRICS,
     Case,
@@ -112,7 +113,7 @@ def traced_summary(settings: Settings, session: str, cases: list[Case], wait: fl
         )
         out["langfuse"] = summarise_observations(observations)
     except Exception as exc:
-        out["error"] = f"{type(exc).__name__}: {exc}"[:200]
+        out["error"] = redact(f"{type(exc).__name__}: {exc}")[:200]  # the report is published
     return out
 
 

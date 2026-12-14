@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from bicopilot.api import create_app, public_error
 
 
-def test_healthz_and_catalog(client, settings, monkeypatch, caplog):
+def test_healthz_and_catalog(client, settings, monkeypatch, caplog, fictitious):
     monkeypatch.delenv("RENDER_GIT_COMMIT", raising=False)
     h = client.get("/healthz").json()
     assert h["ok"] and h["llm"] == "fake"
@@ -28,29 +28,18 @@ def test_healthz_and_catalog(client, settings, monkeypatch, caplog):
     cat = client.get("/catalog").json()
     assert any(m["id"] == "revenue" for m in cat["metrics"]) and cat["rules"]
 
-    # A failed start. What went wrong is worded in configuration (hosts, users, keys, paths), so the error's text
-    # goes to the server log only. /healthz and the 503 of every data endpoint are public: they carry the kind of
-    # error and nothing from its message.
-    configuration = (
-        "postgresql://bi_owner:not-a-real-password@db-example.internal:5432/warehouse",
-        "bi_owner",
-        "not-a-real-password",
-        "db-example.internal",
-        "redis://default:another-fake@cache-example.internal:6379",
-        "sk-proj-0123456789abcdefEXAMPLE",
-        "org-EXAMPLE0123",
-        "/etc/secrets/bicopilot.env",
-        "10.0.12.7",
-    )
-
+    # A failed start. What went wrong is worded in configuration (hosts, users, keys, account ids), so the error's
+    # text goes to the server log only. /healthz and the 503 of every data endpoint are public: they carry the
+    # kind of error and nothing from its message.
     class WarehouseUnreachable(RuntimeError):
         pass
 
     def fail_to_start(_settings):
-        raise WarehouseUnreachable("cannot start with " + " | ".join(configuration))
+        raise WarehouseUnreachable(f"cannot start: {fictitious.database_message}; {fictitious.provider_message}")
 
     monkeypatch.setattr("bicopilot.api.Copilot", fail_to_start)
     with caplog.at_level(logging.ERROR, logger="bicopilot"), TestClient(create_app(settings)) as failed:
+        assert failed.app.debug is False  # a debug server would render tracebacks into its answers
         deadline = time.time() + 30
         while (health := failed.get("/healthz")).json()["status"] != "failed":
             assert time.time() < deadline, "the failed start was never reported"
@@ -71,26 +60,56 @@ def test_healthz_and_catalog(client, settings, monkeypatch, caplog):
         ]
         for answer in answers:
             assert answer.status_code == 503, answer.request.url
-            assert not [value for value in (*configuration, "cannot start") if value in answer.text], answer.text
+            assert not fictitious.found(answer.text) and "cannot start" not in answer.text, answer.text
         for answer in answers[1:]:
             assert answer.json()["detail"] == "startup failed: WarehouseUnreachable (the details are in the server log)"
-    # Nothing is lost to the operator: the server log has the whole error, message and traceback.
+    # Nothing is lost to whoever runs the service: the log has the whole error, message and traceback, with the
+    # credentials in it masked. The addresses and the account id stay: they are what the operator needs.
     logged = [r for r in caplog.records if r.name == "bicopilot" and r.getMessage() == "startup failed"]
-    assert len(logged) == 1 and logged[0].levelno == logging.ERROR and logged[0].exc_info
-    assert "Traceback" in caplog.text and all(value in caplog.text for value in configuration)
+    assert len(logged) == 1 and logged[0].levelno == logging.ERROR
+    assert logged[0].exc_info is None and "Traceback" in logged[0].exc_text  # rendered masked, once, for every handler
+    assert "WarehouseUnreachable: cannot start" in caplog.text
+    assert not fictitious.found(caplog.text, fictitious.credentials)
+    assert fictitious.found(caplog.text) == [
+        fictitious.host,
+        fictitious.cache_host,
+        fictitious.user,
+        fictitious.address,
+    ] + [
+        fictitious.account,
+        fictitious.project,
+    ]
     # Only a class name can leave the process, and only one that looks like a class name.
-    assert public_error(WarehouseUnreachable(configuration[0])) == "WarehouseUnreachable"
-    assert public_error(type(configuration[0], (Exception,), {})("x")) == "Exception"
+    assert public_error(WarehouseUnreachable(fictitious.database_url)) == "WarehouseUnreachable"
+    assert public_error(type(fictitious.database_url, (Exception,), {})("x")) == "Exception"
 
 
-def test_chat(client):
+def test_chat(client, open_client, copilot, monkeypatch, caplog, fictitious):
     r = client.post("/chat", json={"question": "top 5 categories by revenue 2017", "session_id": "t1"}).json()
     assert r["status"] == "answered" and r["row_count"] == 5 and r["sql"]
+    assert r["llm"] == "fake" and r["fallback_error"] == ""  # no fallback: the field is there and empty
     auth = {"Authorization": "Bearer test-admin-token"}
     assert client.get("/runs").status_code == 401
     runs = client.get("/runs", headers=auth).json()
     assert runs[0]["session_id"] == "t1"
     assert client.get(f"/runs/{runs[0]['id']}", headers=auth).json()["plan"]["top_n"] == 5
+
+    # The last resort: the copilot itself raises. The answer names the kind of error and nothing from its text;
+    # the log has the rest, with the credentials masked.
+    class WarehouseUnreachable(RuntimeError):
+        pass
+
+    def fail(*_args, **_kwargs):
+        raise WarehouseUnreachable(f"{fictitious.database_message}; {fictitious.provider_message}")
+
+    monkeypatch.setattr(copilot, "ask", fail)
+    with caplog.at_level(logging.ERROR, logger="bicopilot"):
+        failed = open_client.post("/chat", json={"question": "revenue 2017"})
+    assert failed.status_code == 500
+    assert failed.json() == {"detail": "copilot failed: WarehouseUnreachable (the details are in the server log)"}
+    assert not fictitious.found(failed.text)
+    assert "chat failed" in caplog.text and "Traceback" in caplog.text and fictitious.host in caplog.text
+    assert not fictitious.found(caplog.text, fictitious.credentials)
 
 
 def test_chat_validation(client):

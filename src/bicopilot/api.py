@@ -21,9 +21,10 @@ from pydantic import BaseModel, Field
 from . import perf
 from .a2a import agent_card, extract_text, jsonrpc_error, task_from_result
 from .analytics import SiteAnalytics
-from .attachments import extract
+from .attachments import AttachmentError, extract
 from .config import ROOT, Settings, deployed_commit
 from .db import QueryError
+from .disclosure import protect_logs, public_error, remember
 from .export import FORMATS, MEDIA, conversation_markdown, export_rows
 from .limits import Verdict, VisitorLimiter, bearer_ok, client_ip
 from .service import Copilot
@@ -33,19 +34,6 @@ from .sqlguard import GuardError
 log = logging.getLogger("bicopilot")
 WEB_DIST = ROOT / "web" / "dist"
 ADMIN_HTML = ROOT / "admin" / "index.html"
-_ERROR_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}")
-
-
-def public_error(exc: BaseException) -> str:
-    """What a public answer may say about a failed start: the kind of error, never its text.
-
-    At startup an exception's message is made of configuration: a database host and user, a cache or tracing
-    URL, a provider's account id, a file path. That belongs in the server log, which only the operator reads,
-    not in a body anyone can fetch. So the one thing taken from the exception is its class name, and only when
-    it looks like one.
-    """
-    name = type(exc).__name__
-    return name if _ERROR_NAME.fullmatch(name) else "Exception"
 
 
 class VisitRequest(BaseModel):
@@ -92,6 +80,10 @@ class ConversationExportRequest(BaseModel):
 
 def create_app(settings: Settings | None = None, copilot: Copilot | None = None) -> FastAPI:
     settings = settings or Settings()
+    # What an error may say, and to whom, is decided in disclosure.py: an answer names the kind of error, and the
+    # log keeps the whole of it with credentials masked.
+    remember(settings)
+    protect_logs()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -116,8 +108,8 @@ def create_app(settings: Settings | None = None, copilot: Copilot | None = None)
                 try:
                     attach(Copilot(settings))
                 except Exception as exc:
-                    # The error itself, message and traceback, goes to the server log and nowhere else.
-                    # /healthz and the 503 of every data endpoint are public: they name the kind of error.
+                    # The error itself, message and traceback, goes to the server log (credentials masked)
+                    # and nowhere else. /healthz and the 503 of every data endpoint name the kind of error.
                     log.exception("startup failed")
                     app.state.boot_error = public_error(exc)
 
@@ -265,8 +257,9 @@ def create_app(settings: Settings | None = None, copilot: Copilot | None = None)
                 retain_memory=req.retain_memory,
             )
         except Exception as exc:  # the graph has its own error paths; this is the last resort
-            log.exception("chat failed")
-            raise HTTPException(500, f"copilot failed: {exc}") from exc
+            log.exception("chat failed")  # the whole error, for whoever runs the service
+            detail = f"copilot failed: {public_error(exc)} (the details are in the server log)"
+            raise HTTPException(500, detail) from exc
         if verdict.left_today is not None:
             result["questions_left"] = verdict.left_today
         return result
@@ -361,8 +354,11 @@ def create_app(settings: Settings | None = None, copilot: Copilot | None = None)
         data = await file.read()
         try:
             extracted = extract(file.filename or "attachment", file.content_type or "", data, llm=c.llm)
-        except ValueError as exc:
+        except AttachmentError as exc:  # our own sentence about the file: too large, or a type we do not read
             raise HTTPException(400, str(exc)) from exc
+        except Exception as exc:  # a parser's own words stay in the log
+            log.exception("attachment could not be read")
+            raise HTTPException(400, f"the file could not be read: {public_error(exc)}") from exc
         return extracted.as_dict()
 
     @app.get("/catalog")

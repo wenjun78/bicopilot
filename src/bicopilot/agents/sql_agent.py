@@ -13,6 +13,7 @@ import time
 from langgraph.graph import END, START, StateGraph
 
 from ..db import QueryError, run_query
+from ..disclosure import describe
 from ..llm import SqlOut
 from ..prompts import SQL_SYSTEM, format_context, format_error_block
 from ..semantic import Plan
@@ -57,7 +58,7 @@ def build_sql_agent(rt: Runtime):
             return {
                 "tool_steps": [],
                 "explored_sql": "",
-                "trace": trace_event(state, "sql.explore", started, skipped=f"{type(exc).__name__}: {str(exc)[:160]}"),
+                "trace": trace_event(state, "sql.explore", started, skipped=describe(exc)),  # the trace is public
             }
         observations = [{"tool": s.tool, "args": s.args, "observation": s.observation[:800]} for s in steps]
         return {

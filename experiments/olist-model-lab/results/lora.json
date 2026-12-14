@@ -1,0 +1,210 @@
+{
+  "status": "PASS",
+  "mode": "lora",
+  "model": "Qwen/Qwen2.5-Coder-0.5B-Instruct",
+  "model_revision": "ea3f2471cf1b1f0db85067f1ef93848e38e88c25",
+  "device": "cpu",
+  "train_examples": 48,
+  "heldout_examples": 12,
+  "optimizer_steps": 48,
+  "trainable_parameters": 270336,
+  "total_logical_parameters": 494303104,
+  "trainable_percent": 0.05469033024724846,
+  "nf4_layers": 0,
+  "double_quantization": false,
+  "adapter_tensors_updated": 96,
+  "frozen_tensors_unchanged": 290,
+  "heldout_loss_before": 0.29083460321029025,
+  "heldout_loss_after": 0.28769283803800744,
+  "train_loss_first": 0.13907374441623688,
+  "train_loss_last": 0.0019072809955105186,
+  "adapter_reload_max_logit_error": 0.0,
+  "peak_process_rss_mib": 5529.5703125,
+  "wall_seconds": 412.7417383479999,
+  "warehouse_orders": 99441,
+  "base_execution": {
+    "questions": 12,
+    "valid_sql": 2,
+    "correct_results": 0,
+    "execution_accuracy": 0.0,
+    "cases": [
+      {
+        "id": 1,
+        "exec_ok": false,
+        "valid_sql": false,
+        "detail": "no such column: T2.price",
+        "generated": "SELECT SUM(T2.price) AS revenue FROM fact_order_items AS T1 INNER JOIN dim_product AS T2 ON T1.product_key = T2.product_key WHERE T1.status = 'delivered'"
+      },
+      {
+        "id": 3,
+        "exec_ok": false,
+        "valid_sql": true,
+        "detail": "missing columns ['avg_order_value']",
+        "generated": "SELECT AVG(o.product_value) FROM fact_orders o WHERE o.status = 'delivered'"
+      },
+      {
+        "id": 4,
+        "exec_ok": false,
+        "valid_sql": false,
+        "detail": "no such column: YEAR",
+        "generated": "SELECT COUNT(DISTINCT o.customer_key) FROM fact_orders o WHERE o.status = 'delivered' AND o.purchase_date >= DATE_TRUNC('year', CURRENT_DATE - INTERVAL '1 year')"
+      },
+      {
+        "id": 6,
+        "exec_ok": false,
+        "valid_sql": false,
+        "detail": "no such column: MONTH",
+        "generated": "SELECT CAST(SUM(CASE WHEN o.delivered_late = 0 THEN 1 ELSE 0 END) AS REAL) * 100.0 / COUNT(o.delivered_late) FROM fact_orders o WHERE o.status = 'delivered' AND o.delivered_late IS NOT NULL AND o.purchase_date >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '1 month'"
+      },
+      {
+        "id": 8,
+        "exec_ok": false,
+        "valid_sql": false,
+        "detail": "no such column: o.status",
+        "generated": "SELECT CAST(SUM(IIF(o.status = 'delivered', oi.price, 0)) AS REAL) * 100.0 / NULLIF(SUM(IIF(o.status = 'delivered', oi.price, 0)), 0) FROM fact_order_items oi INNER JOIN dim_customer c ON oi.customer_key = c.customer_key WHERE c.region = 'North'"
+      },
+      {
+        "id": 12,
+        "exec_ok": false,
+        "valid_sql": false,
+        "detail": "no such column: T2.price",
+        "generated": "SELECT SUM(T2.price) AS revenue FROM fact_order_items AS T1 INNER JOIN dim_customer AS T2 ON T1.customer_key = T2.customer_key WHERE T1.status = 'delivered' AND T2.region IN ('Southeast', 'South', 'Northeast', 'North', 'Center-West')"
+      },
+      {
+        "id": 17,
+        "exec_ok": false,
+        "valid_sql": false,
+        "detail": "no such column: late",
+        "generated": "SELECT \n    s.seller_state,\n    SUM(CASE WHEN o.delivered_late = 1 THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(o.delivered_late), 0) AS late_delivery_rate\nFROM \n    fact_orders o\nJOIN \n    fact_order_items oi ON o.order_id = oi.order_id\nJOIN \n    dim_customer c ON o.customer_key = c.customer_key\nJOIN \n    dim_product p ON oi.product_key = p.product_key\nJOIN \n    dim_seller s ON oi.seller_key = s.seller_key\nWHERE \n    o.status = 'delivered' AND o.delivered_late IS NOT NULL\nGROUP BY \n    s.seller_state\nORDER BY \n    late"
+      },
+      {
+        "id": 27,
+        "exec_ok": false,
+        "valid_sql": false,
+        "detail": "no such column: QUARTER",
+        "generated": "SELECT p.category FROM dim_product p JOIN fact_order_items oi ON p.product_key = oi.product_key WHERE oi.status = 'delivered' AND oi.purchase_date >= DATE_TRUNC('quarter', CURRENT_DATE) - INTERVAL '1 month' ORDER BY oi.price DESC LIMIT 5"
+      },
+      {
+        "id": 30,
+        "exec_ok": false,
+        "valid_sql": false,
+        "detail": "unknown table(s): fact_order",
+        "generated": "SELECT p.category FROM fact_order o JOIN fact_order_items oi ON o.order_id = oi.order_id JOIN dim_product p ON oi.product_key = p.product_key WHERE o.review_score IS NOT NULL GROUP BY p.category ORDER BY avg_review_score DESC LIMIT 5"
+      },
+      {
+        "id": 38,
+        "exec_ok": false,
+        "valid_sql": false,
+        "detail": "no such column: T2.price",
+        "generated": "SELECT SUM(T2.price) AS revenue FROM fact_order_items AS T1 INNER JOIN dim_date AS T2 ON T1.purchase_date = T2.date_key WHERE T1.status = 'delivered'"
+      },
+      {
+        "id": 42,
+        "exec_ok": false,
+        "valid_sql": true,
+        "detail": "missing columns ['month']",
+        "generated": "SELECT \n    d.year_month,\n    SUM(CASE WHEN o.delivered_late = 1 THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(o.delivered_late), 0) AS late_delivery_rate\nFROM \n    fact_orders o\nJOIN \n    dim_date d ON o.purchase_date = d.date_key\nWHERE \n    o.status = 'delivered' AND o.delivered_late IS NOT NULL\nGROUP BY \n    d.year_month"
+      },
+      {
+        "id": 43,
+        "exec_ok": false,
+        "valid_sql": false,
+        "detail": "no such column: d.year_quarter",
+        "generated": "SELECT COUNT(DISTINCT o.customer_key) FROM fact_orders o WHERE o.status = 'delivered' AND d.year_quarter = 2018"
+      }
+    ]
+  },
+  "adapted_execution": {
+    "questions": 12,
+    "valid_sql": 10,
+    "correct_results": 5,
+    "execution_accuracy": 0.4166666666666667,
+    "cases": [
+      {
+        "id": 1,
+        "exec_ok": false,
+        "valid_sql": true,
+        "detail": "row mismatch (None,) vs (5962902.01,)",
+        "generated": "SELECT SUM(oi.price) AS revenue\nFROM fact_order_items oi\nJOIN dim_date d ON oi.purchase_date = d.date_key\nJOIN dim_customer c ON oi.customer_key = c.customer_key\nWHERE oi.status = 'delivered' AND c.customer_state = 'Brasil' AND c.region = 'S\u00e3o Paulo' AND c.customer_city = 'S\u00e3o Paulo' AND d.year = 2017"
+      },
+      {
+        "id": 3,
+        "exec_ok": true,
+        "valid_sql": true,
+        "detail": "",
+        "generated": "SELECT AVG(o.product_value) AS avg_order_value\nFROM fact_orders o\nJOIN dim_date d ON o.purchase_date = d.date_key\nWHERE o.status = 'delivered' AND d.year = 2018"
+      },
+      {
+        "id": 4,
+        "exec_ok": true,
+        "valid_sql": true,
+        "detail": "",
+        "generated": "SELECT COUNT(DISTINCT o.customer_key) AS customers\nFROM fact_orders o\nJOIN dim_date d ON o.purchase_date = d.date_key\nJOIN dim_customer c ON o.customer_key = c.customer_key\nWHERE o.status = 'delivered' AND c.customer_state = 'SP' AND d.year = 2017"
+      },
+      {
+        "id": 6,
+        "exec_ok": false,
+        "valid_sql": true,
+        "detail": "row mismatch (None,) vs (92.27,)",
+        "generated": "SELECT SUM(CASE WHEN o.delivered_late = 0 THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(o.delivered_late), 0) AS on_time_delivery_rate\nFROM fact_orders o\nJOIN dim_date d ON o.purchase_date = d.date_key\nJOIN dim_customer c ON o.customer_key = c.customer_key\nWHERE o.status = 'delivered' AND o.delivered_late IS NOT NULL AND c.customer_state = 'ON' AND c.region = 'ON' AND c.customer_city = 'ON' AND c.is_repeat = 'ON' AND d.year = 2018"
+      },
+      {
+        "id": 8,
+        "exec_ok": true,
+        "valid_sql": true,
+        "detail": "",
+        "generated": "SELECT SUM(oi.freight_value) * 100.0 / NULLIF(SUM(oi.price), 0) AS freight_ratio\nFROM fact_order_items oi\nJOIN dim_date d ON oi.purchase_date = d.date_key\nJOIN dim_customer c ON oi.customer_key = c.customer_key\nWHERE oi.status = 'delivered' AND c.region = 'North'"
+      },
+      {
+        "id": 12,
+        "exec_ok": false,
+        "valid_sql": true,
+        "detail": "row count 0 vs gold 5",
+        "generated": "SELECT c.region AS region, SUM(oi.price) AS revenue\nFROM fact_order_items oi\nJOIN dim_date d ON oi.purchase_date = d.date_key\nJOIN dim_customer c ON oi.customer_key = c.customer_key\nWHERE oi.status = 'delivered' AND c.region = 'Southeast' AND c.region = 'South' AND c.region = 'Northeast' AND c.region = 'North' AND c.region = 'Center-West'\nGROUP BY c.region\nORDER BY revenue DESC\nLIMIT 100"
+      },
+      {
+        "id": 17,
+        "exec_ok": false,
+        "valid_sql": false,
+        "detail": "no such column: o.seller_key",
+        "generated": "SELECT s.seller_state AS seller_state, SUM(CASE WHEN o.delivered_late = 1 THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(o.delivered_late), 0) AS late_delivery_rate\nFROM fact_orders o\nJOIN dim_date d ON o.purchase_date = d.date_key\nJOIN dim_seller s ON o.seller_key = s.seller_key\nWHERE o.status = 'delivered' AND o.delivered_late IS NOT NULL AND s.seller_state = '2018'\nGROUP BY s.seller_state\nORDER BY late_delivery_rate DESC\nLIMIT 100"
+      },
+      {
+        "id": 27,
+        "exec_ok": false,
+        "valid_sql": true,
+        "detail": "row count 0 vs gold 5",
+        "generated": "SELECT p.category AS category, SUM(oi.price) AS revenue\nFROM fact_order_items oi\nJOIN dim_date d ON oi.purchase_date = d.date_key\nJOIN dim_product p ON oi.product_key = p.product_key\nWHERE oi.status = 'delivered' AND p.category = 'Electronics' AND d.year = 2018 AND d.quarter = 2\nGROUP BY p.category\nORDER BY revenue DESC\nLIMIT 5"
+      },
+      {
+        "id": 30,
+        "exec_ok": false,
+        "valid_sql": false,
+        "detail": "no such column: o.product_key",
+        "generated": "SELECT p.category AS category, AVG(o.review_score) AS avg_review_score\nFROM fact_orders o\nJOIN dim_date d ON o.purchase_date = d.date_key\nJOIN dim_product p ON o.product_key = p.product_key\nWHERE o.review_score IS NOT NULL\nGROUP BY p.category\nORDER BY avg_review_score DESC\nLIMIT 5"
+      },
+      {
+        "id": 38,
+        "exec_ok": true,
+        "valid_sql": true,
+        "detail": "",
+        "generated": "SELECT d.year_quarter AS quarter, SUM(oi.price) AS revenue\nFROM fact_order_items oi\nJOIN dim_date d ON oi.purchase_date = d.date_key\nWHERE oi.status = 'delivered'\nGROUP BY d.year_quarter\nORDER BY d.year_quarter\nLIMIT 100"
+      },
+      {
+        "id": 42,
+        "exec_ok": true,
+        "valid_sql": true,
+        "detail": "",
+        "generated": "SELECT d.year_month AS month, SUM(CASE WHEN o.delivered_late = 1 THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(o.delivered_late), 0) AS late_delivery_rate\nFROM fact_orders o\nJOIN dim_date d ON o.purchase_date = d.date_key\nWHERE o.status = 'delivered' AND o.delivered_late IS NOT NULL AND d.year = 2018\nGROUP BY d.year_month\nORDER BY d.year_month\nLIMIT 100"
+      },
+      {
+        "id": 43,
+        "exec_ok": false,
+        "valid_sql": true,
+        "detail": "row count 1 vs gold 3",
+        "generated": "SELECT d.year_quarter AS quarter, COUNT(DISTINCT o.customer_key) AS customers\nFROM fact_orders o\nJOIN dim_date d ON o.purchase_date = d.date_key\nWHERE o.status = 'delivered' AND d.year = 2018 AND d.quarter = 1\nGROUP BY d.year_quarter\nORDER BY d.year_quarter\nLIMIT 100"
+      }
+    ]
+  },
+  "scope": "Actual Olist task, generated governed supervision, fixed 12-case existing benchmark subset; no production replacement."
+}

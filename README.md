@@ -313,6 +313,14 @@ production deployment; [deploy/k8s/README.md](deploy/k8s/README.md) explains eac
 once the `RENDER_DEPLOY_HOOK` repository secret is set (Render → service → Settings → Deploy Hook). Without the
 secret it logs a warning and does nothing.
 
+**Knowing which revision is live**: `/healthz` carries a `commit` field, the Git commit the running instance was
+deployed from (Render's `RENDER_GIT_COMMIT`; `null` anywhere that variable is not set). It is the only deployment
+detail in the body, and only a commit hash is ever repeated there. After the hook, the same workflow waits until
+the live site reports the pushed commit, or a later one that contains it, so a green Deploy run means the new
+revision is serving, not just that a deploy was asked for. That check asks the model nothing. The manual workflow
+**Live deployment smoke test** (`scripts/check_live_queries.py`) checks the revision the same way and then the
+model path: two live questions, no fallback allowed, figures compared with reference SQL.
+
 **Static copy in the portfolio**: the same UI build (`cd web && VITE_BASE=/portfolio/bi-copilot/ VITE_API_URL=https://bicopilot.onrender.com npm run build`)
 is copied into the portfolio site at `wenjun78.github.io/portfolio/bi-copilot/`. It talks to the Render API; without a
 reachable API it serves the pre-computed bundle (chat only), while the SQL console, dictionary and attachments need

@@ -24,6 +24,12 @@ portfolio links to. `wenjun78/bi-copilot` is the legacy repository; do not push 
   Langfuse's API with an observation for each step the copilot recorded. Change the stack and the check
   together, commit no credential (`up.sh` generates them), and describe it as a test instance, never as a
   production deployment.
+- `/healthz` is public. Its `commit` field (`config.deployed_commit`, from Render's `RENDER_GIT_COMMIT`) is the
+  only deployment detail in it: never add a setting value, a URL, a branch or a service id, and keep every
+  existing key. `tests/test_api.py` pins the key set, so a new key is a decision. `deploy.yml` waits for the live
+  site to report the pushed commit (free, no model call); `live-smoke.yml` checks the model path on that revision
+  with two live questions on the deployed key, so it stays manual. Say a deployment is live only when the health
+  check reported its commit.
 - `experiments/olist-model-lab/` is a lab, not the application: LoRA and QLoRA on a 0.5B open model on a CPU runner,
   and the merged LoRA checkpoint on vLLM, run by the manual workflow `olist-model-lab.yml`. Its figures go into a
   README only from a `RESULTS.md` that workflow produced (branch `model-lab-report/<n>`, copied to

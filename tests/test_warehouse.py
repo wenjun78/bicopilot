@@ -52,9 +52,10 @@ def test_upgrade_from_legacy_schema_keeps_logs(tmp_path):
     assert warehouse_version(eng) == WAREHOUSE_VERSION
 
 
-def test_api_starts_in_background_and_reports_readiness(tmp_path):
+def test_api_starts_in_background_and_reports_readiness(tmp_path, monkeypatch):
     """Without an injected copilot the app binds first and builds the copilot in a thread: /healthz says
-    'starting' (503) until the warehouse is loaded, then 200; data endpoints answer 503 meanwhile."""
+    'starting' (503) until the warehouse is loaded, then 200; data endpoints answer 503 meanwhile. Both
+    answers carry the deployed commit, so a new revision is recognisable while it is still starting."""
     import time
 
     from fastapi.testclient import TestClient
@@ -62,6 +63,8 @@ def test_api_starts_in_background_and_reports_readiness(tmp_path):
     from bicopilot.api import create_app
     from bicopilot.config import Settings
 
+    sha = "0123456789abcdef0123456789abcdef01234567"
+    monkeypatch.setenv("RENDER_GIT_COMMIT", sha)
     settings = Settings(
         database_url=f"sqlite:///{tmp_path / 'bg.db'}",
         llm_provider="fake",
@@ -74,6 +77,7 @@ def test_api_starts_in_background_and_reports_readiness(tmp_path):
         seen_starting = first.status_code == 503
         if seen_starting:
             assert first.json()["status"] == "starting" and first.headers.get("retry-after") == "5"
+            assert first.json()["commit"] == sha
             r = client.post("/chat", json={"question": "revenue by state 2017", "session_id": "bg"})
             assert r.status_code in (503, 200)
         deadline = time.time() + 120
@@ -81,7 +85,7 @@ def test_api_starts_in_background_and_reports_readiness(tmp_path):
             assert time.time() < deadline, "copilot did not become ready"
             time.sleep(0.5)
         health = client.get("/healthz").json()
-        assert health["ok"] is True and health["as_of"] == "2018-08-31"
+        assert health["ok"] is True and health["as_of"] == "2018-08-31" and health["commit"] == sha
         r = client.post("/chat", json={"question": "revenue by state 2017", "session_id": "bg"}).json()
         assert r["status"] == "answered" and r["row_count"] > 0
 

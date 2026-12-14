@@ -22,7 +22,7 @@ from . import perf
 from .a2a import agent_card, extract_text, jsonrpc_error, task_from_result
 from .analytics import SiteAnalytics
 from .attachments import extract
-from .config import ROOT, Settings
+from .config import ROOT, Settings, deployed_commit
 from .db import QueryError
 from .export import FORMATS, MEDIA, conversation_markdown, export_rows
 from .limits import Verdict, VisitorLimiter, bearer_ok, client_ip
@@ -207,6 +207,8 @@ def create_app(settings: Settings | None = None, copilot: Copilot | None = None)
 
     @app.api_route("/healthz", methods=["GET", "HEAD"])  # uptime monitors probe with HEAD
     def healthz(request: Request):
+        # `commit` is the deployed Git commit, or null when the platform does not say. It is the only
+        # deployment detail reported here: no branch, service id or setting value belongs in this body.
         if request.app.state.copilot is None:
             err = request.app.state.boot_error
             body = {
@@ -214,6 +216,7 @@ def create_app(settings: Settings | None = None, copilot: Copilot | None = None)
                 "status": "failed" if err else "starting",
                 "error": err,
                 "elapsed_s": round(time.time() - request.app.state.boot_started, 1),
+                "commit": deployed_commit(),
             }
             return JSONResponse(body, status_code=503, headers={"Retry-After": "5"})
         c = request.app.state.copilot
@@ -226,6 +229,7 @@ def create_app(settings: Settings | None = None, copilot: Copilot | None = None)
             "cache": c.cache.name,
             "dialect": c.engine.dialect.name,
             "tracing": c.tracer.name,
+            "commit": deployed_commit(),
         }
 
     @app.post("/chat")

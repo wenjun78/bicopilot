@@ -3,10 +3,23 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_COMMIT = re.compile(r"[0-9a-f]{7,40}")
+
+
+def deployed_commit() -> str | None:
+    """The Git commit this instance was deployed from, or None when the platform does not say.
+
+    Render sets RENDER_GIT_COMMIT for every deploy; /healthz reports it so a deployment can be checked from
+    outside. Only a commit hash is ever returned: if the variable holds anything else it is ignored, so the
+    health check cannot be made to repeat configuration."""
+    value = os.environ.get("RENDER_GIT_COMMIT", "").strip().lower()
+    return value if _COMMIT.fullmatch(value) else None
 
 
 def _find_root() -> Path:

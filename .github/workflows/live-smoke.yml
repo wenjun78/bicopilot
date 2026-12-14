@@ -1,6 +1,17 @@
+# The model path of the live site, on a known revision. It first waits until /healthz reports the expected
+# commit, then asks the live site two questions and compares their figures with reference SQL run through the
+# site's own console. The two questions are real model calls on the deployed key (a few US cents), which is why
+# this one is manual; the free check of the revision alone runs on every push, in deploy.yml.
+#
+# It also runs when this file or its script changes on main, so a change to the check is itself checked.
 name: Live deployment smoke test
 on:
   workflow_dispatch:
+    inputs:
+      expect_commit:
+        description: "Commit the live site must be serving. Empty = the commit this run is on; none = do not check"
+        required: false
+        default: ""
   push:
     branches: [main]
     paths:
@@ -14,11 +25,21 @@ concurrency:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # history, to recognise a later commit that contains the expected one
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - name: Verify live BI Copilot and compare answers to reference SQL
-        run: python scripts/check_live_queries.py
+      - name: Verify the live revision, then compare live answers with reference SQL
+        env:
+          EXPECT: ${{ inputs.expect_commit }}
+        run: |
+          expect="${EXPECT:-$GITHUB_SHA}"
+          if [ "$expect" = "none" ]; then
+            python scripts/check_live_queries.py
+          else
+            python scripts/check_live_queries.py --expect-commit "$expect"
+          fi

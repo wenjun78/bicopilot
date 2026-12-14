@@ -1,9 +1,24 @@
 import uuid
 
 
-def test_healthz_and_catalog(client):
+def test_healthz_and_catalog(client, monkeypatch):
+    monkeypatch.delenv("RENDER_GIT_COMMIT", raising=False)
     h = client.get("/healthz").json()
     assert h["ok"] and h["llm"] == "fake"
+    # The deployed revision. Every key the endpoint had is still there and `commit` is the only new one:
+    # a key added here is public, so adding one has to be a decision, not a side effect.
+    assert set(h) == {"ok", "as_of", "llm", "vector_backend", "reranker", "cache", "dialect", "tracing", "commit"}
+    assert h["commit"] is None  # not on Render: the key is present and null
+    sha = "dc6d6233f609f55263c790b5031252a93c91b31a"
+    monkeypatch.setenv("RENDER_GIT_COMMIT", sha)
+    assert client.get("/healthz").json()["commit"] == sha
+    monkeypatch.setenv("RENDER_GIT_COMMIT", f"  {sha[:7].upper()}\n")
+    assert client.get("/healthz").json()["commit"] == sha[:7]
+    # Only a commit hash is ever repeated; anything else in the variable is ignored.
+    for not_a_commit in ("postgresql://user:secret@host/db", "sk-live-0123456789abcdef", "main", "abc12", sha + "0"):
+        monkeypatch.setenv("RENDER_GIT_COMMIT", not_a_commit)
+        assert client.get("/healthz").json()["commit"] is None, not_a_commit
+    assert client.head("/healthz").status_code == 200
     cat = client.get("/catalog").json()
     assert any(m["id"] == "revenue" for m in cat["metrics"]) and cat["rules"]
 

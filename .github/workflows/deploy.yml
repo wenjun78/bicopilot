@@ -1,11 +1,18 @@
-# Deploys to Render on every push to main by calling the service's private Deploy Hook.
-# Render's own GitHub webhook has not fired for this repository, so this is the reliable path.
+# Deploys to Render on every push to main by calling the service's private Deploy Hook, then waits until the
+# live site itself reports the pushed commit. Render's own GitHub webhook has not fired for this repository, so
+# the hook is the reliable path.
 #
 # One-time setup: Render → bicopilot → Settings → Deploy Hook → copy the URL, then
 # GitHub → this repo → Settings → Secrets and variables → Actions → New repository secret
 #   name:  RENDER_DEPLOY_HOOK
 #   value: https://api.render.com/deploy/srv-...?key=...
 # The workflow can also be started by hand from the Actions tab (Run workflow).
+#
+# The hook only asks for a deploy; it says nothing about whether the build worked. The second job closes that
+# gap: /healthz reports the commit the running instance was built from (Render's RENDER_GIT_COMMIT), and the
+# job polls it until that is the commit of this run, or a later one that contains it. It asks the model
+# nothing, so it costs nothing. A green run means the new revision is serving; a red one means the old one
+# still is, or the site is down.
 name: Deploy
 
 on:
@@ -13,20 +20,45 @@ on:
     branches: [main]
   workflow_dispatch:
 
-concurrency:
-  group: render-deploy
-  cancel-in-progress: false
+permissions:
+  contents: read
 
 jobs:
   render:
     runs-on: ubuntu-latest
+    concurrency:
+      group: render-deploy
+      cancel-in-progress: false
+    outputs:
+      requested: ${{ steps.hook.outputs.requested }}
     steps:
       - name: Trigger the Render deploy
+        id: hook
         env:
           HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: |
           if [ -z "$HOOK" ]; then
             echo "::warning::RENDER_DEPLOY_HOOK secret is not set; skipping. See .github/workflows/deploy.yml for setup."
+            echo "requested=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           curl -fsS -X POST "$HOOK" -o /dev/null -w "Render deploy requested (HTTP %{http_code})\n"
+          echo "requested=true" >> "$GITHUB_OUTPUT"
+
+  live-revision:
+    needs: render
+    if: needs.render.outputs.requested == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: render-live-revision
+      cancel-in-progress: true  # a newer push supersedes this check
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # history, to recognise a later commit that contains this one
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Wait until the live site reports this commit
+        run: python scripts/check_live_queries.py --revision-only --expect-commit "$GITHUB_SHA" --timeout 1500

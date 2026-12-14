@@ -28,7 +28,8 @@ portfolio links to. `wenjun78/bi-copilot` is the legacy repository; do not push 
   only deployment detail in it: never add a setting value, a URL, a branch or a service id, and keep every
   existing key. `tests/test_api.py` pins the key set, so a new key is a decision. `deploy.yml` waits for the live
   site to report the pushed commit (free, no model call); `live-smoke.yml` checks the model path on that revision
-  with two live questions on the deployed key, so it stays manual. Say a deployment is live only when the health
+  with two live questions on the deployed key, so it is started by hand; it starts by itself only when that
+  workflow or `scripts/check_live_queries.py` changes on `main`. Say a deployment is live only when the health
   check reported its commit.
 - `experiments/olist-model-lab/` is a lab, not the application: LoRA and QLoRA on a 0.5B open model on a CPU runner,
   and the merged LoRA checkpoint on vLLM, run by the manual workflow `olist-model-lab.yml`. Its figures go into a

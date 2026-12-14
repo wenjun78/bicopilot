@@ -317,9 +317,10 @@ secret it logs a warning and does nothing.
 deployed from (Render's `RENDER_GIT_COMMIT`; `null` anywhere that variable is not set). It is the only deployment
 detail in the body, and only a commit hash is ever repeated there. After the hook, the same workflow waits until
 the live site reports the pushed commit, or a later one that contains it, so a green Deploy run means the new
-revision is serving, not just that a deploy was asked for. That check asks the model nothing. The manual workflow
+revision is serving, not just that a deploy was asked for. That check asks the model nothing. The workflow
 **Live deployment smoke test** (`scripts/check_live_queries.py`) checks the revision the same way and then the
-model path: two live questions, no fallback allowed, figures compared with reference SQL.
+model path: two live questions, no fallback allowed, figures compared with reference SQL. It is started by hand,
+and by itself only when the check or its workflow changes on `main`.
 
 **Static copy in the portfolio**: the same UI build (`cd web && VITE_BASE=/portfolio/bi-copilot/ VITE_API_URL=https://bicopilot.onrender.com npm run build`)
 is copied into the portfolio site at `wenjun78.github.io/portfolio/bi-copilot/`. It talks to the Render API; without a

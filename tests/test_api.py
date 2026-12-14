@@ -1,7 +1,13 @@
+import logging
+import time
 import uuid
 
+from fastapi.testclient import TestClient
 
-def test_healthz_and_catalog(client, monkeypatch):
+from bicopilot.api import create_app, public_error
+
+
+def test_healthz_and_catalog(client, settings, monkeypatch, caplog):
     monkeypatch.delenv("RENDER_GIT_COMMIT", raising=False)
     h = client.get("/healthz").json()
     assert h["ok"] and h["llm"] == "fake"
@@ -21,6 +27,60 @@ def test_healthz_and_catalog(client, monkeypatch):
     assert client.head("/healthz").status_code == 200
     cat = client.get("/catalog").json()
     assert any(m["id"] == "revenue" for m in cat["metrics"]) and cat["rules"]
+
+    # A failed start. What went wrong is worded in configuration (hosts, users, keys, paths), so the error's text
+    # goes to the server log only. /healthz and the 503 of every data endpoint are public: they carry the kind of
+    # error and nothing from its message.
+    configuration = (
+        "postgresql://bi_owner:not-a-real-password@db-example.internal:5432/warehouse",
+        "bi_owner",
+        "not-a-real-password",
+        "db-example.internal",
+        "redis://default:another-fake@cache-example.internal:6379",
+        "sk-proj-0123456789abcdefEXAMPLE",
+        "org-EXAMPLE0123",
+        "/etc/secrets/bicopilot.env",
+        "10.0.12.7",
+    )
+
+    class WarehouseUnreachable(RuntimeError):
+        pass
+
+    def fail_to_start(_settings):
+        raise WarehouseUnreachable("cannot start with " + " | ".join(configuration))
+
+    monkeypatch.setattr("bicopilot.api.Copilot", fail_to_start)
+    with caplog.at_level(logging.ERROR, logger="bicopilot"), TestClient(create_app(settings)) as failed:
+        deadline = time.time() + 30
+        while (health := failed.get("/healthz")).json()["status"] != "failed":
+            assert time.time() < deadline, "the failed start was never reported"
+            time.sleep(0.05)
+        assert health.status_code == 503 and health.headers["retry-after"] == "5"
+        body = health.json()
+        assert set(body) == {"ok", "status", "error", "elapsed_s", "commit"}  # the keys it always had
+        assert body["ok"] is False and body["error"] == "WarehouseUnreachable"
+        answers = [
+            health,
+            failed.get("/catalog"),
+            failed.get("/dictionary"),
+            failed.post("/chat", json={"question": "revenue by state 2017"}),
+            failed.post("/sql", json={"sql": "SELECT 1"}),
+            failed.post("/sql/explain", json={"columns": ["n"], "rows": [[1]]}),
+            failed.post("/export", json={"columns": ["n"], "rows": [[1]]}),
+            failed.post("/a2a", json={"jsonrpc": "2.0", "id": "1", "method": "message/send"}),
+        ]
+        for answer in answers:
+            assert answer.status_code == 503, answer.request.url
+            assert not [value for value in (*configuration, "cannot start") if value in answer.text], answer.text
+        for answer in answers[1:]:
+            assert answer.json()["detail"] == "startup failed: WarehouseUnreachable (the details are in the server log)"
+    # Nothing is lost to the operator: the server log has the whole error, message and traceback.
+    logged = [r for r in caplog.records if r.name == "bicopilot" and r.getMessage() == "startup failed"]
+    assert len(logged) == 1 and logged[0].levelno == logging.ERROR and logged[0].exc_info
+    assert "Traceback" in caplog.text and all(value in caplog.text for value in configuration)
+    # Only a class name can leave the process, and only one that looks like a class name.
+    assert public_error(WarehouseUnreachable(configuration[0])) == "WarehouseUnreachable"
+    assert public_error(type(configuration[0], (Exception,), {})("x")) == "Exception"
 
 
 def test_chat(client):

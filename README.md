@@ -299,7 +299,9 @@ round trip and the agent card. Free-tier services sleep after 15 idle minutes; t
 90 s while the server wakes and answers from the pre-computed bundle meanwhile. The API binds its port at once and
 builds the copilot in the background (`/healthz` answers 503 `starting` until then); the first start on a fresh
 database loads the warehouse with `COPY`, profiles the columns and embeds the chunks, and caches the last two,
-so later cold starts take seconds. A warehouse built for an older schema is detected by version and rebuilt. Public-exposure controls set by
+so later cold starts take seconds. A warehouse built for an older schema is detected by version and rebuilt. A start
+that fails is reported as 503 `failed` with the kind of error only (its class name): the message and traceback, which
+can name a host, a user or a key, go to the server log and never into a public answer. Public-exposure controls set by
 the blueprint: 6 questions/minute and 25/day per visitor (hashed IP), 300 model-backed answers/day site-wide,
 `/runs` behind `ADMIN_TOKEN`.
 

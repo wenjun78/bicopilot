@@ -33,6 +33,19 @@ from .sqlguard import GuardError
 log = logging.getLogger("bicopilot")
 WEB_DIST = ROOT / "web" / "dist"
 ADMIN_HTML = ROOT / "admin" / "index.html"
+_ERROR_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}")
+
+
+def public_error(exc: BaseException) -> str:
+    """What a public answer may say about a failed start: the kind of error, never its text.
+
+    At startup an exception's message is made of configuration: a database host and user, a cache or tracing
+    URL, a provider's account id, a file path. That belongs in the server log, which only the operator reads,
+    not in a body anyone can fetch. So the one thing taken from the exception is its class name, and only when
+    it looks like one.
+    """
+    name = type(exc).__name__
+    return name if _ERROR_NAME.fullmatch(name) else "Exception"
 
 
 class VisitRequest(BaseModel):
@@ -102,9 +115,11 @@ def create_app(settings: Settings | None = None, copilot: Copilot | None = None)
             def boot() -> None:
                 try:
                     attach(Copilot(settings))
-                except Exception as exc:  # pragma: no cover - surfaced through /healthz
+                except Exception as exc:
+                    # The error itself, message and traceback, goes to the server log and nowhere else.
+                    # /healthz and the 503 of every data endpoint are public: they name the kind of error.
                     log.exception("startup failed")
-                    app.state.boot_error = f"{type(exc).__name__}: {exc}"
+                    app.state.boot_error = public_error(exc)
 
             threading.Thread(target=boot, name="bootstrap", daemon=True).start()
         yield
@@ -114,10 +129,10 @@ def create_app(settings: Settings | None = None, copilot: Copilot | None = None)
     def copilot_of(request: Request) -> Copilot:
         c = request.app.state.copilot
         if c is None:
-            err = request.app.state.boot_error
+            err = request.app.state.boot_error  # the kind of error (public_error), never its text
             raise HTTPException(
                 503,
-                f"startup failed: {err}"
+                f"startup failed: {err} (the details are in the server log)"
                 if err
                 else "the copilot is starting (loading the warehouse); retry in a few seconds",
                 headers={"Retry-After": "5"},
@@ -209,6 +224,7 @@ def create_app(settings: Settings | None = None, copilot: Copilot | None = None)
     def healthz(request: Request):
         # `commit` is the deployed Git commit, or null when the platform does not say. It is the only
         # deployment detail reported here: no branch, service id or setting value belongs in this body.
+        # After a failed start `error` is the kind of error (public_error); its text is in the server log.
         if request.app.state.copilot is None:
             err = request.app.state.boot_error
             body = {

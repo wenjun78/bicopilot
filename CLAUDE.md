@@ -8,6 +8,14 @@ portfolio links to. `wenjun78/bi-copilot` is the legacy repository; do not push 
 - The deterministic compiler (`semantic.compile_sql`) must keep scoring 100 % on `eval/questions.jsonl`
   (`python eval/run.py --min 1.0`). When adding a resolver feature, add a question with gold SQL.
 - Every change: `ruff format . && ruff check . && pytest && python eval/run.py --min 0.9`.
+- `eval/holdout.jsonl` is held out: 50 questions the compiler was not built against, frozen with their gold SQL
+  before anything was scored. Never change the compiler, a prompt or the semantic layer to make one of them pass,
+  and never edit a question or its gold SQL afterwards (`eval/holdout_draw.py --check` holds the drawn ones to
+  the seed). CI reports the score and gates nothing on it; it fails only when a question's recorded outcome
+  changes (`eval/holdout_pin.json`). When general work moves an outcome, say so in the pull request and rewrite
+  the pin with `--write-pin`; a question the compiler was changed for moves to `eval/questions.jsonl` and a new
+  one replaces it. Quote its figures with the set named ("held-out"), never as the benchmark's accuracy, and a
+  model-path figure only from an `eval/llm_eval.py --questions eval/holdout.jsonl` report; say which run.
 - Keep the zero-infra path working: no API key, no Docker, no Postgres must still answer questions.
 - Langfuse (`trace` extra, `tracing.py`) and DeepEval (`eval` extra, `evaluation.py`) are optional: import them
   inside the functions that need them, never at module level. Their tests keep the spans in memory and use a

@@ -59,8 +59,8 @@ path, not measured LLM accuracy, and nothing here is a claim of business impact.
 | How it was calculated | `semantic.method_detail`, analyst `method` | Every answer carries the analyst's one-line method plus the layer's definition, formula, mandatory filters, resolved period, grouping and filters |
 | Fast path | `agents/planner.py`, `agents/sql_agent.py` | A question the layer fully explains skips the model for routing, planning, exploration, SQL and rerank; the model interprets and criticises only: two model calls instead of six or seven. One live trace took 14.3 s, before the last two calls were removed, against 30-40 s for the full path; not re-measured since |
 | UI | `web/` | React + Vite + Recharts, designed for external users: Chat (statement, method, chart, table, SQL, trace, downloads, open-in-console, paste/drop attachments), SQL console (aligned schema browser, history, explain, downloads), Data dictionary (join map, profiles, data-quality notes, search), analyst/viewer switch, light and dark, phone to desktop |
-| Eval | `eval/` | 60 questions with hand-written gold SQL over the real data; execution accuracy by tag -> `eval/report.md` |
-| LLM eval | `eval/llm_eval.py`, `evaluation.py` | The same questions through the real model: execution accuracy plus answer correctness, faithfulness and relevancy judged with DeepEval, with latency, tokens and cost -> `eval/llm_report.md`. Needs a key; two full runs are published, [below](#evaluate-trace-and-measure-the-model-path) |
+| Eval | `eval/` | 60 questions with hand-written gold SQL over the real data; execution accuracy by tag -> `eval/report.md`. 50 more that the compiler was not built against ([held out](#held-out-questions), `eval/holdout.jsonl`) -> `eval/holdout_report.md` |
+| LLM eval | `eval/llm_eval.py`, `evaluation.py` | The same questions through the real model: execution accuracy plus answer correctness, faithfulness and relevancy judged with DeepEval, with latency, tokens and cost -> `eval/llm_report.md`. Needs a key; two full runs on the development questions and one on the held-out questions are published, [below](#evaluate-trace-and-measure-the-model-path) |
 | Grounded answers | `agents/grounded.py` | The figures, group names, extremes and chart of an answer are rendered from the returned rows with the metric's own units; the model's prose is not presented as fact. SQL compiled from a fully resolved plan is final: the critic can send model-written SQL back for repair, not the compiler's |
 | Usage, latency, cost | `usage.py`, `perf.py` | Every question records its model calls, tokens and (once a price is set) cost. `python -m bicopilot.perf` and `/admin/api/performance` report p50/p95 latency, tokens and cost per question by answer path |
 | Tracing | `tracing.py`, `deploy/langfuse/` | Optional Langfuse: one trace per question, agent steps as spans, model calls as generations. Off unless the keys are set. `deploy/langfuse/` runs Langfuse itself with Docker Compose; CI starts it on every push, asks questions with tracing on and reads each trace back through Langfuse's API, step for step ([details](deploy/langfuse/README.md)) |
@@ -95,6 +95,7 @@ Postgres + pgvector + Redis: `docker compose up --build`, or set `DATABASE_URL`,
 ```bash
 make test        # pytest
 make eval        # eval/run.py --min 0.8 -> eval/report.md
+make holdout     # the held-out questions -> eval/holdout_report.md (reported; fails only if a recorded outcome changed)
 make llm-eval    # eval/llm_eval.py: the model path, judged -> eval/llm_report.md (needs a key)
 make perf        # latency percentiles, tokens and cost over the recorded questions
 make report      # agents/reporting_agent.py over A2A -> report.md
@@ -103,7 +104,8 @@ python eval/export_demo.py   # pre-compute the static demo bundle (web/public/de
 
 ## Evaluate, trace and measure the model path
 
-`make eval` proves the compiler. The three tools below measure the model path. Two full runs are published.
+`make eval` proves the compiler. The three tools below measure the model path. Two full runs on the development
+questions are published, and one on [held-out questions](#held-out-questions).
 Both used `gpt-5.6-sol` at reasoning effort `low`, judged by the same model, on a GitHub Actions runner against
 the SQLite warehouse, with the same questions, gold SQL and scoring:
 [LLM evaluation run 4](https://github.com/wenjun78/bicopilot/actions/runs/48918388804) (12 December 2026) and
@@ -133,8 +135,72 @@ the table beside it matched the gold rows.
 
 How to read the 100%. All 50 gold-SQL questions resolve on the fast path, so in run 6 their SQL is the
 compiler's, and the compiler is developed against these same questions (`make eval`). The figure shows that the
-model path no longer damages a correct query. It does not measure the model writing SQL, and there is no
-held-out question set yet. Latency is a CI runner's, not the live service's.
+model path no longer damages a correct query. It does not measure the model writing SQL; the held-out questions
+below do. Latency is a CI runner's, not the live service's.
+
+### Held-out questions
+
+The 60 questions above are the ones the compiler was built against. `eval/holdout.jsonl` has 50 more (45 with gold
+SQL) that it was not:
+
+- **15 drawn** with a fixed seed from the semantic layer's metrics, dimensions, filters and periods, in the
+  development set's mix of shapes and in the layer's own vocabulary. `eval/holdout_draw.py` makes the draw and
+  assembles the gold SQL from the layer with no application code; `--check` holds the file to it. Four draws were
+  replaced before the freeze because their gold result could not be compared fairly (a tie at a top-N cut, a
+  group of missing values); the script names them.
+- **15 drawn the same way and reworded** as full sentences.
+- **15 written by hand to go beyond what the compiler was designed for**: two filters at once, either-or and
+  excluding filters, thresholds on a group, date ranges, two metrics in one answer.
+- **5 that should not get a figure**: two to clarify, a refusal, a greeting and a definition.
+
+Questions and gold SQL were committed (`077f190`) before the compiler or a model was run on them, and nothing in
+`src/` was changed for them. First scores, with the same comparison of result sets as above:
+
+| Measure | Compiler alone, no model | Model path, [run 7](https://github.com/wenjun78/bicopilot/actions/runs/49911664935) |
+|---|---|---|
+| Execution accuracy, 45 gold-SQL questions | 49% (22 of 45) | 96% (43 of 45) |
+| Drawn, layer vocabulary | 15 of 15 | 15 of 15 |
+| Drawn, reworded | 4 of 15 | 13 of 15 |
+| Beyond the compiler's design | 3 of 15 | 15 of 15 |
+| Status accuracy, 50 questions | 88% | 100% |
+| Answer correctness, judged against the gold rows (G-Eval) | | 0.91 mean; 87% at 0.70 or above |
+| Faithfulness to the returned rows | | 1.00 mean; 100% at 0.70 or above |
+| Answer relevancy | | 0.96 mean; 96% at 0.70 or above |
+| Latency per question | about 0.1 s | p50 15.0 s, p95 21.3 s |
+| Model cost per question, at $5 in / $30 out per million tokens | no model call | $0.063: 5.5 calls, 7,875 tokens in, 785 out |
+
+Run 7 is LLM evaluation run 7 of 16 December 2026 (UTC): `gpt-5.6-sol` at reasoning effort `low`, judged by the
+same model, on a GitHub Actions runner at commit `768e810`. Its report is
+[`eval/holdout_llm_report.md`](eval/holdout_llm_report.md), the compiler's is
+[`eval/holdout_report.md`](eval/holdout_report.md), and the run's per-question data and log are on branch
+`llm-eval-report/7`.
+
+What it shows. In its own vocabulary the compiler does as well as on the questions it was built against; reworded,
+it answers 4 of 15, and the third group is outside its design. The model path closes most of that gap, at a price:
+27 questions went down the full agent path, where the model plans and writes the SQL (8.2 model calls, p50 17.1 s
+and $0.096 a question), and all 27 came back right.
+
+Both misses are on the fast path, where the semantic layer believed it had explained the whole question and the
+model does not write the SQL. "Compare 2018 revenue with 2017 for each category group" was answered for 2018 alone;
+the critic asked for a revision, and compiled SQL has been final since pull request 8. "How did total payments in
+Q2 2018 compare with Q1 2018 for repeat and one-time customers?" became two filters that contradict each other, and
+the answer said that no rows matched. The compiler alone has more of the same. Of its 23 misses, 20 are answers to
+a different question (another metric or grouping, or a filter, a threshold, a date range or a comparison dropped),
+two are SQL errors and one is a request to clarify; with no model behind it, it also met the refusal, the greeting
+and the definition with a clarifying question. None of this is fixed here: a held-out question the compiler is changed for stops
+being held out, so it would move to the development set and be replaced.
+
+Four answers with the right result set were judged below 0.70 for correctness: the text lists five rows of a 27-row
+or 12-row result and points to the table, and the judge reads only the text.
+
+How far to trust it. It is one run of 45 questions: 43 of 45 is consistent with a true rate anywhere from about 85%
+to 99% (95% Wilson interval), and 22 of 45 with 35% to 63%. Latency is a CI runner's, not the live service's.
+
+CI runs the compiler on these questions on every pull request and every push to `main`, and gates nothing on the
+score. It fails only when a question's recorded outcome changes, in either direction (`eval/holdout_pin.json`), so
+a held-out question can be neither quietly fixed nor quietly broken. `make holdout` does the same locally, and
+`python eval/llm_eval.py --questions eval/holdout.jsonl` (or the `questions` input of the LLM evaluation workflow)
+repeats the model-path run.
 
 **Judged evaluation.** `eval/llm_eval.py` sends the 60 questions through the configured model, compares each
 result set with the gold SQL, and has a judge model score the answer text with
@@ -287,7 +353,8 @@ critic's verdict.
 - **The deterministic path is the test oracle.** 60 questions have hand-written gold SQL; the eval compares
   *result sets*. The repository reports 100% deterministic execution accuracy on its 50 gold-SQL cases; real-model
   accuracy is a separate run (`eval/llm_eval.py`): 88% on the same 50 in run 4 and 100% in run 6, once compiled
-  SQL was protected from the critic's rewrites.
+  SQL was protected from the critic's rewrites. On 45 [held-out questions](#held-out-questions) the compiler alone
+  scores 49% and the model path 96% (run 7).
 - **A2A as a first-class surface.** `reporting_agent.py` has no database access; it only has the Agent Card.
 
 ## Deploy

@@ -314,9 +314,16 @@ def test_cli_runs_on_the_deterministic_path_and_refuses_to_pretend(settings, cop
     report = out.read_text(encoding="utf-8")
     assert "**Execution accuracy: 100.0%**" in report and "not a model result" in report
     assert "- Prices: not configured" in report and "- Run:" not in report  # no price, and not a CI run
-    assert "- Retrieval: embeddings `hash`" in report
+    assert "- Retrieval: embeddings `hash`" in report and "- Question set: `eval/questions.jsonl`" in report
     assert json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))["summary"]["questions"] == 2
     assert "execution accuracy 100.0% on 2" in capsys.readouterr().out
+
+    # the held-out set goes through the same harness, and the report says which set it was
+    held_out = ["--questions", str(EVAL_DIR / "holdout.jsonl"), "--only", "101", "146"]
+    assert llm_eval.main(["--allow-fake", "--no-judge", *held_out, "--out", str(out)]) == 0
+    report = out.read_text(encoding="utf-8")
+    assert "- Question set: `eval/holdout.jsonl`" in report and "- Questions: 2 (1 with gold SQL)" in report
+    capsys.readouterr()
 
     assert llm_eval.main(["--allow-fake", "--no-judge", "--only", "1", "--min-exec", "1.1", "--out", str(out)]) == 1
     assert llm_eval.main(["--only", "1", "--out", str(out)]) == 2  # no model: nothing to evaluate

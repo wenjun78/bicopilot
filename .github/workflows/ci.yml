@@ -26,12 +26,18 @@ jobs:
         run: pytest -q experiments/olist-model-lab
       - name: Execution-accuracy eval (deterministic compiler must stay >= 90%)
         run: python eval/run.py --min 0.9
+      - name: Held-out questions (reported, not gated; the recorded outcome of every question must still hold)
+        run: |
+          python eval/holdout_draw.py --check
+          python eval/run.py --questions eval/holdout.jsonl --report /tmp/holdout_report.md --pin eval/holdout_pin.json
       - uses: actions/upload-artifact@v4
         # The report is a convenience; an account-level artifact-storage quota must not fail the build.
         continue-on-error: true
         with:
           name: eval-report
-          path: eval/report.md
+          path: |
+            eval/report.md
+            /tmp/holdout_report.md
 
   postgres:
     runs-on: ubuntu-latest

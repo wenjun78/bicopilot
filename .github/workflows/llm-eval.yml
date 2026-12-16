@@ -6,7 +6,7 @@ name: LLM evaluation
 # (open a pull request from that branch to put a run's figures on main).
 #
 # Needs the repository secret LLM_API_KEY (a secret named API is read as well). Everything else is optional:
-#   inputs     limit, metrics, min_exec, model, price_input, price_output, trace (see below)
+#   inputs     questions, limit, metrics, min_exec, model, price_input, price_output, trace (see below)
 #   variables  LLM_MODEL, LLM_BASE_URL, EVAL_JUDGE_MODEL, EMBEDDING_PROVIDER, RERANKER,
 #              LLM_PRICE_INPUT_PER_MTOK, LLM_PRICE_OUTPUT_PER_MTOK (USD per million tokens), LANGFUSE_BASE_URL
 #   secrets    LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY (a Langfuse project to trace the run into)
@@ -17,8 +17,12 @@ name: LLM evaluation
 on:
   workflow_dispatch:
     inputs:
+      questions:
+        description: "Question file: eval/questions.jsonl (the development set) or eval/holdout.jsonl (held out)"
+        required: false
+        default: "eval/questions.jsonl"
       limit:
-        description: "Only the first N questions (all = all 60)"
+        description: "Only the first N questions (all = every question in the file)"
         required: false
         default: "10"
       metrics:
@@ -77,6 +81,7 @@ jobs:
       TRACE: ${{ inputs.trace }}
       DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
       LIMIT: ${{ inputs.limit }}
+      QUESTIONS: ${{ inputs.questions || 'eval/questions.jsonl' }}
       METRICS: ${{ inputs.metrics }}
       MIN_EXEC: ${{ inputs.min_exec }}
     steps:
@@ -87,6 +92,10 @@ jobs:
             echo "::error::Add the repository secret LLM_API_KEY (Settings > Secrets and variables > Actions) first."
             exit 1
           fi
+          case "$QUESTIONS" in
+            eval/*.jsonl) [ -f "$QUESTIONS" ] || { echo "::error::No such question file: $QUESTIONS"; exit 1; } ;;
+            *) echo "::error::questions must be a .jsonl file under eval/"; exit 1 ;;
+          esac
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -122,7 +131,7 @@ jobs:
             # shellcheck disable=SC2206  # METRICS is a space-separated list
             args+=(--metrics ${METRICS:-correctness faithfulness relevancy})
           fi
-          python eval/llm_eval.py "${args[@]}" --min-exec "${MIN_EXEC:-0}" 2>&1 | tee eval/llm_eval.log
+          python eval/llm_eval.py --questions "$QUESTIONS" "${args[@]}" --min-exec "${MIN_EXEC:-0}" 2>&1 | tee eval/llm_eval.log
       - name: Langfuse state when something failed
         if: failure()
         run: bash deploy/langfuse/up.sh --diagnose
@@ -158,5 +167,5 @@ jobs:
           if [ "$scope" = "0" ]; then scope="all"; fi
           git checkout -b "$branch"
           git add -f "${files[@]}"
-          git commit -m "LLM evaluation report: run ${GITHUB_RUN_NUMBER}, ${scope} questions, $(date -u +%Y-%m-%d)"
+          git commit -m "LLM evaluation report: run ${GITHUB_RUN_NUMBER}, ${scope} questions of ${QUESTIONS}, $(date -u +%Y-%m-%d)"
           git push origin "$branch"

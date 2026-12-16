@@ -117,6 +117,14 @@ def traced_summary(settings: Settings, session: str, cases: list[Case], wait: fl
     return out
 
 
+def question_set(path: Path) -> str:
+    """The question file as the README names it: relative to the repository when it is inside it."""
+    try:
+        return path.resolve().relative_to(HERE.parent).as_posix()
+    except ValueError:
+        return str(path)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         description="Evaluate the model path: execution accuracy, judged answers, latency, cost."
@@ -133,6 +141,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--min-exec", type=float, default=0.0, help="fail if execution accuracy is below this")
     ap.add_argument("--min-score", type=float, default=0.0, help="fail if any metric's mean score is below this")
     ap.add_argument("--out", type=Path, default=HERE / "llm_report.md", help="Markdown report (JSON goes beside it)")
+    ap.add_argument(
+        "--questions", type=Path, default=HERE / "questions.jsonl", help="question file (held out: eval/holdout.jsonl)"
+    )
     ap.add_argument(
         "--trace-wait", type=float, default=120.0, help="seconds to wait for Langfuse to return the run's traces"
     )
@@ -164,9 +175,7 @@ def main(argv: list[str] | None = None) -> int:
         scorer = DeepEvalScorer(judge, args.metrics, args.threshold)
         judge_label = f"`{judge.get_model_name()}` via DeepEval {deepeval.__version__}"
 
-    items = [
-        json.loads(line) for line in (HERE / "questions.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()
-    ]
+    items = [json.loads(line) for line in args.questions.read_text(encoding="utf-8").splitlines() if line.strip()]
     if args.only:
         items = [i for i in items if i["id"] in args.only]
     if args.limit:
@@ -196,6 +205,7 @@ def main(argv: list[str] | None = None) -> int:
         "Retrieval": f"embeddings `{settings.embedding_provider}`, reranker `{settings.reranker}`",
         "Warehouse": f"`{copilot.engine.dialect.name}`, vector backend `{copilot.retriever.backend}`, as-of {copilot.as_of}",
         "Tracing": f"{copilot.tracer.name}, session `{session}`" if copilot.tracer.name != "none" else "off",
+        "Question set": f"`{question_set(args.questions)}`",
     }
     args.out.write_text(render_report(cases, summary, meta), encoding="utf-8")
     args.out.with_suffix(".json").write_text(

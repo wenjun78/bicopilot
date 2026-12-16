@@ -1,0 +1,2396 @@
+{
+  "meta": {
+    "Date": "2026-12-16 21:42 UTC",
+    "Run": "GitHub Actions, [LLM evaluation run 7](https://github.com/wenjun78/bicopilot/actions/runs/49911664935), commit `768e810`",
+    "Model": "`gpt-5.6-sol` on api.openai.com, reasoning effort `low`",
+    "Judge": "`gpt-5.6-sol` via DeepEval 4.3.7",
+    "Prices": "$5 in, $30 out per million tokens, applied to every token (cached-input discounts are not applied)",
+    "Retrieval": "embeddings `openai`, reranker `llm`",
+    "Warehouse": "`sqlite`, vector backend `memory`, as-of 2018-08-31",
+    "Tracing": "langfuse, session `llm-eval-20261216-2142`",
+    "Question set": "`eval/holdout.jsonl`"
+  },
+  "summary": {
+    "questions": 50,
+    "with_gold": 45,
+    "execution_accuracy": 0.9555555555555556,
+    "status_accuracy": 1.0,
+    "repaired": 3,
+    "by_tag": {
+      "beyond": {
+        "n": 15,
+        "accuracy": 1.0
+      },
+      "bottom": {
+        "n": 1,
+        "accuracy": 1.0
+      },
+      "breakdown": {
+        "n": 16,
+        "accuracy": 1.0
+      },
+      "combo": {
+        "n": 15,
+        "accuracy": 1.0
+      },
+      "compare": {
+        "n": 4,
+        "accuracy": 0.5
+      },
+      "filter": {
+        "n": 14,
+        "accuracy": 1.0
+      },
+      "kpi": {
+        "n": 13,
+        "accuracy": 1.0
+      },
+      "percent": {
+        "n": 2,
+        "accuracy": 1.0
+      },
+      "phrasing": {
+        "n": 15,
+        "accuracy": 0.8666666666666667
+      },
+      "range": {
+        "n": 3,
+        "accuracy": 1.0
+      },
+      "relative": {
+        "n": 12,
+        "accuracy": 1.0
+      },
+      "seller": {
+        "n": 1,
+        "accuracy": 1.0
+      },
+      "threshold": {
+        "n": 3,
+        "accuracy": 1.0
+      },
+      "topn": {
+        "n": 7,
+        "accuracy": 1.0
+      },
+      "trend": {
+        "n": 5,
+        "accuracy": 1.0
+      },
+      "two-metrics": {
+        "n": 2,
+        "accuracy": 1.0
+      }
+    },
+    "threshold": 0.7,
+    "metrics": {
+      "correctness": {
+        "label": "Answer correctness",
+        "scored": 45,
+        "judge_errors": 0,
+        "mean": 0.9088888888888889,
+        "pass_rate": 0.8666666666666667
+      },
+      "faithfulness": {
+        "label": "Faithfulness",
+        "scored": 45,
+        "judge_errors": 0,
+        "mean": 1.0,
+        "pass_rate": 1.0
+      },
+      "relevancy": {
+        "label": "Answer relevancy",
+        "scored": 45,
+        "judge_errors": 0,
+        "mean": 0.9611912778579446,
+        "pass_rate": 0.9555555555555556
+      }
+    },
+    "performance": {
+      "questions": 50,
+      "cache_hits": 0,
+      "fallbacks": 0,
+      "overall": {
+        "n": 50,
+        "p50_ms": 14981.0,
+        "p95_ms": 21267.599999999995,
+        "mean_ms": 12373.42,
+        "max_ms": 36897.0,
+        "model_calls": 5.46,
+        "input_tokens": 7874.66,
+        "output_tokens": 784.8,
+        "cost_usd": 0.06291730000000001,
+        "cost_usd_total": 3.145865
+      },
+      "paths": [
+        {
+          "path": "model, full agent path",
+          "n": 27,
+          "p50_ms": 17145.0,
+          "p95_ms": 21482.399999999998,
+          "mean_ms": 17703.62962962963,
+          "max_ms": 36897.0,
+          "model_calls": 8.222222222222221,
+          "input_tokens": 12596.481481481482,
+          "output_tokens": 1097.3333333333333,
+          "cost_usd": 0.09590240740740741,
+          "cost_usd_total": 2.589365
+        },
+        {
+          "path": "model, fast path",
+          "n": 18,
+          "p50_ms": 5586.0,
+          "p95_ms": 16582.14999999999,
+          "mean_ms": 7142.055555555556,
+          "max_ms": 22567.0,
+          "model_calls": 2.4444444444444446,
+          "input_tokens": 2622.777777777778,
+          "output_tokens": 500.05555555555554,
+          "cost_usd": 0.028115555555555553,
+          "cost_usd_total": 0.50608
+        },
+        {
+          "path": "no SQL (greeting, clarification, refusal)",
+          "n": 5,
+          "p50_ms": 1316.0,
+          "p95_ms": 4284.2,
+          "mean_ms": 2423.2,
+          "max_ms": 4313.0,
+          "model_calls": 1.4,
+          "input_tokens": 1283.6,
+          "output_tokens": 122.2,
+          "cost_usd": 0.010084,
+          "cost_usd_total": 0.05042
+        }
+      ]
+    },
+    "tracing": {
+      "session": "llm-eval-20261216-2142",
+      "environment": "eval",
+      "server": "localhost:3000",
+      "own": {
+        "questions": 50,
+        "model_calls": 273,
+        "input_tokens": 393733,
+        "output_tokens": 39240
+      },
+      "version": "4.97.0",
+      "langfuse": {
+        "traces": 50,
+        "observations": 3292,
+        "model_calls": 273,
+        "input_tokens": 393733,
+        "output_tokens": 39240,
+        "cost_usd": 2.969158,
+        "models": [
+          "gpt-5.6-sol"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": 101,
+      "question": "freight ratio last month",
+      "tags": [
+        "combo",
+        "kpi",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Freight ratio %: 18.42%.\n\nNote: \"last month\" resolved to 2018-07..2018-07 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  SUM(oi.freight_value) * 100.0 / NULLIF(SUM(oi.price), 0) AS freight_ratio\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nWHERE\n  oi.status = 'delivered'\n  AND d.year_month >= '2018-07'\n  AND d.year_month <= '2018-07'\nLIMIT 500",
+      "result_table": "freight_ratio\n18.42",
+      "gold_table": "freight_ratio\n18.42",
+      "method": "Freight as a percentage of product revenue on delivered lines, counting delivered orders only, for 2018-07 to 2018-07 (\u201clast month\u201d).",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 3922,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1452,
+        "output_tokens": 175,
+        "cost_usd": 0.01251
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The actual output reports a freight ratio of 18.42%, matching the reference value of 18.42. The percentage formatting and added date-resolution note are acceptable and do not contradict the expected result."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions with the retrieval context and is fully faithful."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly and fully addressed the request about last month's freight ratio without including any irrelevant information."
+        }
+      }
+    },
+    {
+      "id": 102,
+      "question": "active sellers last month",
+      "tags": [
+        "combo",
+        "kpi",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Active sellers: 1,238.\n\nNote: \"last month\" resolved to 2018-07..2018-07 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  COUNT(DISTINCT oi.seller_key) AS sellers\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nWHERE\n  oi.status = 'delivered'\n  AND d.year_month >= '2018-07'\n  AND d.year_month <= '2018-07'\nLIMIT 500",
+      "result_table": "sellers\n1238",
+      "gold_table": "sellers\n1238",
+      "method": "Distinct sellers with a delivered item in the period, counting delivered orders only, for 2018-07 to 2018-07 (\u201clast month\u201d).",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 4136,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1398,
+        "output_tokens": 179,
+        "cost_usd": 0.01236
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The actual output reports 1,238 active sellers, which exactly matches the reference value of 1238. The added date-resolution note does not contradict the reference or omit any requested figure."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly and fully addressed the request for active sellers last month without including any irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 103,
+      "question": "low review rate last year",
+      "tags": [
+        "combo",
+        "kpi",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Low review rate %: 14.47%.\n\nNote: \"last year\" resolved to 2017 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  SUM(CASE WHEN o.review_score <= 2 THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(o.review_score), 0) AS low_review_rate\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nWHERE\n  o.review_score IS NOT NULL AND d.year = 2017\nLIMIT 500",
+      "result_table": "low_review_rate\n14.47",
+      "gold_table": "low_review_rate\n14.47",
+      "method": "Share of reviewed orders scored 1 or 2, counting review score is recorded, for 2017 (\u201clast year\u201d).",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 3650,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1417,
+        "output_tokens": 201,
+        "cost_usd": 0.013115
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response correctly identifies the low review rate as 14.47%, matching the reference value of 14.47 with equivalent percentage formatting. The added clarification that \u201clast year\u201d refers to 2017 does not contradict the expected output, and no required figure or entity is omitted."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and is fully consistent with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response is fully relevant to the input, with no irrelevant statements. Great job staying focused."
+        }
+      }
+    },
+    {
+      "id": 104,
+      "question": "freight revenue by region 2018 Q1",
+      "tags": [
+        "combo",
+        "breakdown"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 5 groups. Highest Freight revenue: Southeast (BRL 274,881.62); lowest: North (BRL 14,885.17).\n\n- Southeast \u2014 Freight revenue: BRL 274,881.62\n- South \u2014 Freight revenue: BRL 70,137.34\n- Northeast \u2014 Freight revenue: BRL 68,345.10\n- Center-West \u2014 Freight revenue: BRL 31,966.50\n- North \u2014 Freight revenue: BRL 14,885.17",
+      "sql": "SELECT\n  c.region AS region,\n  SUM(oi.freight_value) AS freight\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON oi.customer_key = c.customer_key\nWHERE\n  oi.status = 'delivered' AND d.year = 2018 AND d.quarter = 1\nGROUP BY\n  c.region\nORDER BY\n  freight DESC NULLS FIRST\nLIMIT 100",
+      "result_table": "region | freight\nSoutheast | 274881.62\nSouth | 70137.34\nNortheast | 68345.10\nCenter-West | 31966.50\nNorth | 14885.17",
+      "gold_table": "region | freight\nCenter-West | 31966.50\nNorth | 14885.17\nNortheast | 68345.10\nSouth | 70137.34\nSoutheast | 274881.62",
+      "method": "Sum of freight charged on delivered order lines, BRL, counting delivered orders only, for 2018 Q1, grouped by region.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 6869,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1698,
+        "output_tokens": 418,
+        "cost_usd": 0.02103
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response matches the authoritative table for all five regions and freight figures: Southeast 274,881.62, South 70,137.34, Northeast 68,345.10, Center-West 31,966.50, and North 14,885.17. It also correctly identifies Southeast as the highest and North as the lowest, with no omissions or contradictions."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response is fully relevant to the request for freight revenue by region in Q1 2018, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 105,
+      "question": "orders by category group 2017 Q4",
+      "tags": [
+        "combo",
+        "breakdown"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 10 groups. Highest Orders: Home & Furniture (5,266); lowest: Food & Drink (157).\n\n- Home & Furniture \u2014 Orders: 5,266\n- Sports & Leisure \u2014 Orders: 3,425\n- Electronics \u2014 Orders: 2,632\n- Beauty & Health \u2014 Orders: 1,954\n- Fashion \u2014 Orders: 1,688\n- Auto & Industry \u2014 Orders: 691\n- Baby & Pets \u2014 Orders: 668\n- Books & Stationery \u2014 Orders: 576\n- Other \u2014 Orders: 306\n- Food & Drink \u2014 Orders: 157\n\nNote: Seller/product breakdowns use order-item grain; an order attribute contributes per matching item.",
+      "sql": "SELECT\n  p.category_group AS category_group,\n  COUNT(DISTINCT o.order_id) AS order_count\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nJOIN dim_product AS p\n  ON oi.product_key = p.product_key\nJOIN fact_orders AS o\n  ON oi.order_id = o.order_id\nWHERE\n  o.status = 'delivered' AND d.year = 2017 AND d.quarter = 4\nGROUP BY\n  p.category_group\nORDER BY\n  order_count DESC NULLS FIRST\nLIMIT 100",
+      "result_table": "category_group | order_count\nHome & Furniture | 5266\nSports & Leisure | 3425\nElectronics | 2632\nBeauty & Health | 1954\nFashion | 1688\nAuto & Industry | 691\nBaby & Pets | 668\nBooks & Stationery | 576\nOther | 306\nFood & Drink | 157",
+      "gold_table": "category_group | order_count\nAuto & Industry | 691\nBaby & Pets | 668\nBeauty & Health | 1954\nBooks & Stationery | 576\nElectronics | 2632\nFashion | 1688\nFood & Drink | 157\nHome & Furniture | 5266\nOther | 306\nSports & Leisure | 3425",
+      "method": "Delivered orders, counting delivered orders only, for 2017 Q4, grouped by category group.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 9795,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1941,
+        "output_tokens": 552,
+        "cost_usd": 0.026265
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "All 10 category groups and order counts exactly match the reference table. The stated highest group, Home & Furniture with 5,266 orders, and lowest group, Food & Drink with 157, are correct, and the displayed descending ranking is consistent with the figures. The additional order-item-grain note does not contradict the reference."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly and fully addresses the request for orders by category group in 2017 Q4, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 106,
+      "question": "average order value by weekday this year",
+      "tags": [
+        "combo",
+        "breakdown",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 7 groups. Highest Average order value: 5 (BRL 138.20); lowest: 7 (BRL 135.12).\n\n- 5 \u2014 Average order value: BRL 138.20\n- 1 \u2014 Average order value: BRL 137.93\n- 4 \u2014 Average order value: BRL 137.39\n- 6 \u2014 Average order value: BRL 136.55\n- 2 \u2014 Average order value: BRL 136.16\n- 3 \u2014 Average order value: BRL 135.69\n- 7 \u2014 Average order value: BRL 135.12\n\nNote: \"this year\" resolved to 2018 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  d.day_of_week AS weekday,\n  AVG(o.product_value) AS avg_order_value\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nWHERE\n  o.status = 'delivered' AND d.year = 2018\nGROUP BY\n  d.day_of_week\nORDER BY\n  avg_order_value DESC NULLS FIRST\nLIMIT 100",
+      "result_table": "weekday | avg_order_value\n5 | 138.20\n1 | 137.93\n4 | 137.39\n6 | 136.55\n2 | 136.16\n3 | 135.69\n7 | 135.12",
+      "gold_table": "weekday | avg_order_value\n1 | 137.93\n2 | 136.16\n3 | 135.69\n4 | 137.39\n5 | 138.20\n6 | 136.55\n7 | 135.12",
+      "method": "Mean product value per delivered order, BRL (freight excluded), counting delivered orders only, for 2018 (\u201cthis year\u201d), grouped by weekday.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 6701,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1829,
+        "output_tokens": 491,
+        "cost_usd": 0.023875
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "All seven weekday groups and average order values exactly match the reference: 1\u20137 have values 137.93, 136.16, 135.69, 137.39, 138.20, 136.55, and 135.12, respectively. The stated highest weekday (5 at BRL 138.20) and lowest weekday (7 at BRL 135.12) are also correct; currency formatting and reordered presentation are acceptable."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because there are no contradictions; the actual output is fully consistent with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly and fully addresses the request for average order value by weekday this year, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 107,
+      "question": "payment value by state last month",
+      "tags": [
+        "combo",
+        "breakdown",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 27 groups. Highest Payment value: SP (BRL 371,904.30); lowest: AP (BRL 1,613.63).\n\n- SP \u2014 Payment value: BRL 371,904.30\n- RJ \u2014 Payment value: BRL 116,748.54\n- MG \u2014 Payment value: BRL 108,714.87\n- PR \u2014 Payment value: BRL 53,725.49\n- BA \u2014 Payment value: BRL 49,918.37\n- The full returned result is available in the results table.\n\nNote: \"last month\" resolved to 2018-07..2018-07 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  c.customer_state AS state,\n  SUM(o.payment_value) AS payment_value\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.status = 'delivered' AND d.year_month >= '2018-07' AND d.year_month <= '2018-07'\nGROUP BY\n  c.customer_state\nORDER BY\n  payment_value DESC NULLS FIRST\nLIMIT 100",
+      "result_table": "state | payment_value\nSP | 371904.30\nRJ | 116748.54\nMG | 108714.87\nPR | 53725.49\nBA | 49918.37\nRS | 48279.67\nSC | 36837.39\nES | 33519.46\nPE | 30228.53\nDF | 27244.04\nGO | 24379.44\nPB | 19940.03\nCE | 16582.81\nPA | 15851.64\nMT | 12645.68\nRN | 9679.73\nPI | 8471.11\nMS | 8295.34\nMA | 7746.76\nSE | 5511.03\nRO | 5249.38\nAL | 4692.58\nTO | 3795.09\nAM | 2598.41\nRR | 1960.59\nAC | 1769.95\nAP | 1613.63",
+      "gold_table": "state | payment_value\nAC | 1769.95\nAL | 4692.58\nAM | 2598.41\nAP | 1613.63\nBA | 49918.37\nCE | 16582.81\nDF | 27244.04\nES | 33519.46\nGO | 24379.44\nMA | 7746.76\nMG | 108714.87\nMS | 8295.34\nMT | 12645.68\nPA | 15851.64\nPB | 19940.03\nPE | 30228.53\nPI | 8471.11\nPR | 53725.49\nRJ | 116748.54\nRN | 9679.73\nRO | 5249.38\nRR | 1960.59\nRS | 48279.67\nSC | 36837.39\nSE | 5511.03\nSP | 371904.30\nTO | 3795.09",
+      "method": "Sum of payments on delivered orders, BRL (product value + freight, after vouchers), counting delivered orders only, for 2018-07 to 2018-07 (\u201clast month\u201d), grouped by state.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 7052,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 2364,
+        "output_tokens": 564,
+        "cost_usd": 0.02874
+      },
+      "scores": {
+        "correctness": {
+          "score": 0.5,
+          "passed": false,
+          "reason": "All stated figures match the reference: SP is highest at BRL 371,904.30, AP is lowest at BRL 1,613.63, and the listed descending leaders RJ, MG, PR, and BA have correct values and positions. The count of 27 state groups is also correct. However, the response omits payment values for 21 of the 27 states, including RS, SC, ES, and the remaining states, merely referring to an unavailable results table, so it does not fully provide the requested state-level result."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly and fully addressed the request for payment value by state last month, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 108,
+      "question": "average review score by state March 2018",
+      "tags": [
+        "combo",
+        "breakdown"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 27 groups. Highest Average review score: AM (4.38); lowest: SE (2.44).\n\n- AM \u2014 Average review score: 4.38\n- SP \u2014 Average review score: 4.08\n- PB \u2014 Average review score: 4.08\n- RN \u2014 Average review score: 3.90\n- PR \u2014 Average review score: 3.87\n- The full returned result is available in the results table.\n\nNote: \"March 2018\" resolved to 2018-03..2018-03 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  c.customer_state AS state,\n  AVG(o.review_score) AS avg_review_score\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.review_score IS NOT NULL AND d.year_month = '2018-03'\nGROUP BY\n  c.customer_state\nORDER BY\n  avg_review_score DESC NULLS FIRST\nLIMIT 100",
+      "result_table": "state | avg_review_score\nAM | 4.38\nSP | 4.08\nPB | 4.08\nRN | 3.90\nPR | 3.87\nPE | 3.83\nSC | 3.82\nDF | 3.75\nRS | 3.74\nGO | 3.71\nMT | 3.65\nMG | 3.64\nAP | 3.60\nTO | 3.45\nPI | 3.44\nAL | 3.43\nRO | 3.38\nBA | 3.34\nRR | 3.33\nES | 3.28\nMS | 3.20\nMA | 3.19\nRJ | 3.18\nAC | 3.00\nCE | 2.97\nPA | 2.46\nSE | 2.44",
+      "gold_table": "state | avg_review_score\nAC | 3.00\nAL | 3.43\nAM | 4.38\nAP | 3.60\nBA | 3.34\nCE | 2.97\nDF | 3.75\nES | 3.28\nGO | 3.71\nMA | 3.19\nMG | 3.64\nMS | 3.20\nMT | 3.65\nPA | 2.46\nPB | 4.08\nPE | 3.83\nPI | 3.44\nPR | 3.87\nRJ | 3.18\nRN | 3.90\nRO | 3.38\nRR | 3.33\nRS | 3.74\nSC | 3.82\nSE | 2.44\nSP | 4.08\nTO | 3.45",
+      "method": "Average review score for orders purchased in March 2018 with a non-null review score, grouped by the customer\u2019s state.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 13409,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 7,
+        "input_tokens": 11381,
+        "output_tokens": 841,
+        "cost_usd": 0.082135
+      },
+      "scores": {
+        "correctness": {
+          "score": 0.4,
+          "passed": false,
+          "reason": "The response correctly states there are 27 states, identifies AM as highest at 4.38 and SE as lowest at 2.44, and gives correct values for AM, SP, PB, RN, and PR. However, it omits the values for 22 states present in the reference table; merely saying the full result is available elsewhere does not provide the required figures. No stated figure contradicts the reference."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 0.8888888888888888,
+          "passed": true,
+          "reason": "The score is 0.89 because the response largely addresses the requested average review score by state for March 2018, but it includes an unnecessary meta-reference to another table instead of directly presenting relevant information."
+        }
+      }
+    },
+    {
+      "id": 109,
+      "question": "top 3 products by revenue last month",
+      "tags": [
+        "combo",
+        "topn",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 3 groups. Highest Revenue (GMV): d285360f29ac7fd97640bf0baef03de0 (BRL 7,651.27); lowest: 69c590f7ffc7bf8db97190b6cb6ed62e (BRL 6,729.00).\n\n- d285360f29ac7fd97640bf0baef03de0 \u2014 Revenue (GMV): BRL 7,651.27\n- 19936fa4f614ee0590d3b77ac83fd648 \u2014 Revenue (GMV): BRL 7,160.00\n- 69c590f7ffc7bf8db97190b6cb6ed62e \u2014 Revenue (GMV): BRL 6,729.00\n\nNote: \"last month\" resolved to 2018-07..2018-07 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  p.product_id AS product,\n  SUM(oi.price) AS revenue\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nJOIN dim_product AS p\n  ON oi.product_key = p.product_key\nWHERE\n  oi.status = 'delivered'\n  AND d.year_month >= '2018-07'\n  AND d.year_month <= '2018-07'\nGROUP BY\n  p.product_id\nORDER BY\n  revenue DESC NULLS FIRST\nLIMIT 3",
+      "result_table": "product | revenue\nd285360f29ac7fd97640bf0baef03de0 | 7651.27\n19936fa4f614ee0590d3b77ac83fd648 | 7160\n69c590f7ffc7bf8db97190b6cb6ed62e | 6729",
+      "gold_table": "product | revenue\nd285360f29ac7fd97640bf0baef03de0 | 7651.27\n19936fa4f614ee0590d3b77ac83fd648 | 7160\n69c590f7ffc7bf8db97190b6cb6ed62e | 6729",
+      "method": "Sum of item prices on delivered orders, BRL, excluding freight, counting delivered orders only, for 2018-07 to 2018-07 (\u201clast month\u201d), grouped by product.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 4079,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1842,
+        "output_tokens": 332,
+        "cost_usd": 0.01917
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response correctly identifies all three products in descending revenue order and matches every reference value: d285360f29ac7fd97640bf0baef03de0 at BRL 7,651.27, 19936fa4f614ee0590d3b77ac83fd648 at BRL 7,160.00, and 69c590f7ffc7bf8db97190b6cb6ed62e at BRL 6,729.00. The highest and lowest summaries are also consistent with the reference, and the added date-resolution note does not contradict it."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The answer fully addressed the request for the top three products by revenue last month, with no irrelevant statements. Great job staying focused."
+        }
+      }
+    },
+    {
+      "id": 110,
+      "question": "bottom 5 category groups by orders placed",
+      "tags": [
+        "combo",
+        "topn",
+        "bottom"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 5 groups. Highest Orders placed (any status): Baby & Pets (4,595); lowest: Food & Drink (1,003).\n\n- Food & Drink \u2014 Orders placed (any status): 1,003\n- Other \u2014 Orders placed (any status): 1,463\n- Books & Stationery \u2014 Orders placed (any status): 3,360\n- Auto & Industry \u2014 Orders placed (any status): 4,594\n- Baby & Pets \u2014 Orders placed (any status): 4,595\n\nNote: Seller/product breakdowns use order-item grain; an order attribute contributes per matching item.",
+      "sql": "SELECT\n  p.category_group AS category_group,\n  COUNT(DISTINCT o.order_id) AS all_orders\nFROM fact_order_items AS oi\nJOIN dim_product AS p\n  ON oi.product_key = p.product_key\nJOIN fact_orders AS o\n  ON oi.order_id = o.order_id\nGROUP BY\n  p.category_group\nORDER BY\n  all_orders ASC NULLS LAST\nLIMIT 5",
+      "result_table": "category_group | all_orders\nFood & Drink | 1003\nOther | 1463\nBooks & Stationery | 3360\nAuto & Industry | 4594\nBaby & Pets | 4595",
+      "gold_table": "category_group | all_orders\nFood & Drink | 1003\nOther | 1463\nBooks & Stationery | 3360\nAuto & Industry | 4594\nBaby & Pets | 4595",
+      "method": "Orders in any status, for all dates in the data, grouped by category group.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 5558,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1604,
+        "output_tokens": 287,
+        "cost_usd": 0.01663
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response exactly matches the authoritative bottom-five table: Food & Drink (1,003), Other (1,463), Books & Stationery (3,360), Auto & Industry (4,594), and Baby & Pets (4,595), in ascending order. It also correctly identifies Food & Drink as the lowest and Baby & Pets as the highest within the returned groups, with no omissions or contradictory figures."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output has no contradictions with the retrieval context and is fully faithful."
+        },
+        "relevancy": {
+          "score": 0.75,
+          "passed": true,
+          "reason": "The score is 0.75 because the response appears to address order analysis but includes unrelated methodology about seller and product breakdowns instead of focusing exclusively on ranking the bottom five category groups by orders placed."
+        }
+      }
+    },
+    {
+      "id": 111,
+      "question": "top 10 states by average installments",
+      "tags": [
+        "combo",
+        "topn"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 10 groups. Highest Average installments: PB (3.89); lowest: AM (3.36).\n\n- PB \u2014 Average installments: 3.89\n- AL \u2014 Average installments: 3.81\n- RN \u2014 Average installments: 3.72\n- SE \u2014 Average installments: 3.71\n- AC \u2014 Average installments: 3.65\n- PE \u2014 Average installments: 3.59\n- CE \u2014 Average installments: 3.58\n- PI \u2014 Average installments: 3.54\n- RO \u2014 Average installments: 3.51\n- AM \u2014 Average installments: 3.36",
+      "sql": "SELECT\n  c.customer_state AS state,\n  AVG(o.installments) AS avg_installments\nFROM fact_orders AS o\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.installments IS NOT NULL\nGROUP BY\n  c.customer_state\nORDER BY\n  avg_installments DESC NULLS FIRST\nLIMIT 10",
+      "result_table": "state | avg_installments\nPB | 3.89\nAL | 3.81\nRN | 3.72\nSE | 3.71\nAC | 3.65\nPE | 3.59\nCE | 3.58\nPI | 3.54\nRO | 3.51\nAM | 3.36",
+      "gold_table": "state | avg_installments\nPB | 3.89\nAL | 3.81\nRN | 3.72\nSE | 3.71\nAC | 3.65\nPE | 3.59\nCE | 3.58\nPI | 3.54\nRO | 3.51\nAM | 3.36",
+      "method": "Mean number of payment installments per order, counting installments is recorded, for all dates in the data, grouped by state.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 4368,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1856,
+        "output_tokens": 275,
+        "cost_usd": 0.01753
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response exactly matches the reference table: all 10 states are present in the correct descending order with the correct average-installment values. It also correctly identifies PB as the leader at 3.89 and AM as the trailing state at 3.36, with no omissions or contradictions."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and is fully aligned with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response is fully relevant to the request for the top 10 states by average installments, with no irrelevant statements identified."
+        }
+      }
+    },
+    {
+      "id": 112,
+      "question": "average delivery days by quarter 2018 in the Center-West",
+      "tags": [
+        "combo",
+        "trend",
+        "filter"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 3 groups. Highest Average delivery days: 2018-Q1 (18.19); lowest: 2018-Q3 (10.71).\n\n- 2018-Q1 \u2014 Average delivery days: 18.19\n- 2018-Q2 \u2014 Average delivery days: 13.12\n- 2018-Q3 \u2014 Average delivery days: 10.71",
+      "sql": "SELECT\n  d.year_quarter AS quarter,\n  AVG(o.delivery_days) AS avg_delivery_days\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.status = 'delivered'\n  AND o.delivery_days IS NOT NULL\n  AND c.region = 'Center-West'\n  AND d.year = 2018\nGROUP BY\n  d.year_quarter\nORDER BY\n  d.year_quarter NULLS LAST\nLIMIT 100",
+      "result_table": "quarter | avg_delivery_days\n2018-Q1 | 18.19\n2018-Q2 | 13.12\n2018-Q3 | 10.71",
+      "gold_table": "quarter | avg_delivery_days\n2018-Q1 | 18.19\n2018-Q2 | 13.12\n2018-Q3 | 10.71",
+      "method": "Mean days from purchase to delivery for delivered orders, counting delivered orders only and delivery days is recorded, for 2018, grouped by quarter, where region = Center-West.",
+      "attempts": 1,
+      "critic": "revise",
+      "total_ms": 5614,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1704,
+        "output_tokens": 433,
+        "cost_usd": 0.02151
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response fully matches the reference table: 2018-Q1 is 18.19 days, 2018-Q2 is 13.12, and 2018-Q3 is 10.71. It also correctly identifies Q1 as the highest and Q3 as the lowest and includes all three groups requested."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly and fully addresses the requested average delivery days by quarter in 2018 for the Center-West, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 113,
+      "question": "cancellation rate by quarter for repeat customers",
+      "tags": [
+        "combo",
+        "trend",
+        "filter"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 9 groups.\n\n- 2016-Q4 / repeat \u2014 Cancellation rate %: 0.00%\n- 2017-Q1 / repeat \u2014 Cancellation rate %: 0.27%\n- 2017-Q2 / repeat \u2014 Cancellation rate %: 1.48%\n- 2017-Q3 / repeat \u2014 Cancellation rate %: 0.70%\n- 2017-Q4 / repeat \u2014 Cancellation rate %: 0.61%\n- 2018-Q1 / repeat \u2014 Cancellation rate %: 1.14%\n- 2018-Q2 / repeat \u2014 Cancellation rate %: 0.39%\n- 2018-Q3 / repeat \u2014 Cancellation rate %: 6.85%\n- 2018-Q4 / repeat \u2014 Cancellation rate %: 100.00%",
+      "sql": "SELECT\n  d.year_quarter AS quarter,\n  CASE WHEN c.is_repeat = 1 THEN 'repeat' ELSE 'one-time' END AS customer_type,\n  SUM(CASE WHEN o.status = 'canceled' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0) AS cancellation_rate\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  CASE WHEN c.is_repeat = 1 THEN 'repeat' ELSE 'one-time' END = 'repeat'\nGROUP BY\n  d.year_quarter,\n  CASE WHEN c.is_repeat = 1 THEN 'repeat' ELSE 'one-time' END\nORDER BY\n  d.year_quarter NULLS LAST\nLIMIT 100",
+      "result_table": "quarter | customer_type | cancellation_rate\n2016-Q4 | repeat | 0.00\n2017-Q1 | repeat | 0.27\n2017-Q2 | repeat | 1.48\n2017-Q3 | repeat | 0.70\n2017-Q4 | repeat | 0.61\n2018-Q1 | repeat | 1.14\n2018-Q2 | repeat | 0.39\n2018-Q3 | repeat | 6.85\n2018-Q4 | repeat | 100.00",
+      "gold_table": "quarter | cancellation_rate\n2016-Q4 | 0.00\n2017-Q1 | 0.27\n2017-Q2 | 1.48\n2017-Q3 | 0.70\n2017-Q4 | 0.61\n2018-Q1 | 1.14\n2018-Q2 | 0.39\n2018-Q3 | 6.85\n2018-Q4 | 100.00",
+      "method": "Share of all orders placed that were canceled, for all dates in the data, grouped by quarter, customer type, where customer type = repeat.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 5260,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 2252,
+        "output_tokens": 415,
+        "cost_usd": 0.02371
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "All nine quarterly cancellation rates for repeat customers match the reference exactly, including the quarter identities, chronological ordering, and values from 2016-Q4 at 0.00% through 2018-Q4 at 100.00%. The added percent symbols and \u201crepeat\u201d labels are acceptable formatting/context and introduce no contradictions or omissions."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and is fully consistent with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly addresses the requested cancellation rate by quarter for repeat customers, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 114,
+      "question": "items sold by customer type 2018 Q2 year over year",
+      "tags": [
+        "combo",
+        "compare"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 2 groups.\n\n- one-time \u2014 current period: 21,381; previous period: 9,241; change: 12,140; change pct: 131.37%\n- repeat \u2014 current period: 1,266; previous period: 821; change: 445; change pct: 54.20%",
+      "sql": "SELECT\n  cur.customer_type AS customer_type,\n  cur.items_sold AS current_period,\n  prev.items_sold AS previous_period,\n  cur.items_sold - prev.items_sold AS change,\n  (\n    cur.items_sold - prev.items_sold\n  ) * 100.0 / NULLIF(prev.items_sold, 0) AS change_pct\nFROM (\n  SELECT\n    CASE WHEN c.is_repeat = 1 THEN 'repeat' ELSE 'one-time' END AS customer_type,\n    COUNT(*) AS items_sold\n  FROM fact_order_items AS oi\n  JOIN dim_date AS d\n    ON oi.purchase_date = d.date_key\n  JOIN dim_customer AS c\n    ON oi.customer_key = c.customer_key\n  WHERE\n    oi.status = 'delivered' AND d.year = 2018 AND d.quarter = 2\n  GROUP BY\n    CASE WHEN c.is_repeat = 1 THEN 'repeat' ELSE 'one-time' END\n  ORDER BY\n    items_sold DESC NULLS FIRST\n) AS cur\nLEFT JOIN (\n  SELECT\n    CASE WHEN c.is_repeat = 1 THEN 'repeat' ELSE 'one-time' END AS customer_type,\n    COUNT(*) AS items_sold\n  FROM fact_order_items AS oi\n  JOIN dim_date AS d\n    ON oi.purchase_date = d.date_key\n  JOIN dim_customer AS c\n    ON oi.customer_key = c.customer_key\n  WHERE\n    oi.status = 'delivered' AND d.year = 2017 AND d.quarter = 2\n  GROUP BY\n    CASE WHEN c.is_repeat = 1 THEN 'repeat' ELSE 'one-time' END\n  ORDER BY\n    items_sold DESC NULLS FIRST\n) AS prev\n  ON cur.customer_type = prev.customer_type\nORDER BY\n  current_period DESC NULLS FIRST\nLIMIT 100",
+      "result_table": "customer_type | current_period | previous_period | change | change_pct\none-time | 21381 | 9241 | 12140 | 131.37\nrepeat | 1266 | 821 | 445 | 54.20",
+      "gold_table": "customer_type | current_period | previous_period\none-time | 21381 | 9241\nrepeat | 1266 | 821",
+      "method": "Item lines on delivered orders, counting delivered orders only, for 2018 Q2; compared with the same window one year earlier, grouped by customer type.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 5652,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 2249,
+        "output_tokens": 357,
+        "cost_usd": 0.021955
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response correctly reports both customer types and exactly matches the reference current and previous period figures: one-time at 21,381 versus 9,241, and repeat at 1,266 versus 821. The added changes and percentages are consistent with those values and do not contradict the requested result."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and is fully consistent with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly addresses the request for year-over-year items sold by customer type in Q2 2018, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 115,
+      "question": "repeat customer rate by payment type 2018 Q2 quarter over quarter",
+      "tags": [
+        "combo",
+        "compare"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 4 groups.\n\n- voucher \u2014 current period: 8.23%; previous period: 7.38%; change: 0.85%; change pct: 11.52%\n- debit_card \u2014 current period: 4.06%; previous period: 4.02%; change: 0.05%; change pct: 1.16%\n- credit_card \u2014 current period: 3.97%; previous period: 4.77%; change: -0.79%; change pct: -16.60%\n- boleto \u2014 current period: 3.93%; previous period: 4.36%; change: -0.43%; change pct: -9.96%",
+      "sql": "SELECT\n  cur.payment_type AS payment_type,\n  cur.repeat_customer_rate AS current_period,\n  prev.repeat_customer_rate AS previous_period,\n  cur.repeat_customer_rate - prev.repeat_customer_rate AS change,\n  (\n    cur.repeat_customer_rate - prev.repeat_customer_rate\n  ) * 100.0 / NULLIF(prev.repeat_customer_rate, 0) AS change_pct\nFROM (\n  SELECT\n    o.payment_type AS payment_type,\n    COUNT(DISTINCT CASE WHEN c.is_repeat = 1 THEN o.customer_key END) * 100.0 / NULLIF(COUNT(DISTINCT o.customer_key), 0) AS repeat_customer_rate\n  FROM fact_orders AS o\n  JOIN dim_date AS d\n    ON o.purchase_date = d.date_key\n  JOIN dim_customer AS c\n    ON o.customer_key = c.customer_key\n  WHERE\n    o.status = 'delivered' AND d.year = 2018 AND d.quarter = 2\n  GROUP BY\n    o.payment_type\n  ORDER BY\n    repeat_customer_rate DESC NULLS FIRST\n) AS cur\nLEFT JOIN (\n  SELECT\n    o.payment_type AS payment_type,\n    COUNT(DISTINCT CASE WHEN c.is_repeat = 1 THEN o.customer_key END) * 100.0 / NULLIF(COUNT(DISTINCT o.customer_key), 0) AS repeat_customer_rate\n  FROM fact_orders AS o\n  JOIN dim_date AS d\n    ON o.purchase_date = d.date_key\n  JOIN dim_customer AS c\n    ON o.customer_key = c.customer_key\n  WHERE\n    o.status = 'delivered' AND d.year = 2018 AND d.quarter = 1\n  GROUP BY\n    o.payment_type\n  ORDER BY\n    repeat_customer_rate DESC NULLS FIRST\n) AS prev\n  ON cur.payment_type = prev.payment_type\nORDER BY\n  current_period DESC NULLS FIRST\nLIMIT 100",
+      "result_table": "payment_type | current_period | previous_period | change | change_pct\nvoucher | 8.23 | 7.38 | 0.85 | 11.52\ndebit_card | 4.06 | 4.02 | 0.05 | 1.16\ncredit_card | 3.97 | 4.77 | -0.79 | -16.60\nboleto | 3.93 | 4.36 | -0.43 | -9.96",
+      "gold_table": "payment_type | current_period | previous_period\nboleto | 3.93 | 4.36\ncredit_card | 3.97 | 4.77\ndebit_card | 4.06 | 4.02\nvoucher | 8.23 | 7.38",
+      "method": "Share of buying customers who have more than one order overall, counting delivered orders only, for 2018 Q2; compared with the same window one quarter earlier, grouped by payment type.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 5438,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 2664,
+        "output_tokens": 360,
+        "cost_usd": 0.02412
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "All four payment types are included, and each current-period and previous-period repeat customer rate matches the reference: boleto 3.93/4.36, credit_card 3.97/4.77, debit_card 4.06/4.02, and voucher 8.23/7.38. The ordering also correctly reflects descending current-period rates. The additional change figures are not required by the reference and do not materially contradict it, allowing for rounding from underlying values."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output has no contradictions with the retrieval context and is fully faithful."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response fully addresses the requested repeat customer rate by payment type for 2018 Q2 quarter over quarter, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 116,
+      "question": "How many orders did repeat customers place in 2017, counting every status?",
+      "tags": [
+        "phrasing",
+        "kpi",
+        "filter"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Orders placed (any status): 3,265.",
+      "sql": "SELECT\n  COUNT(DISTINCT o.order_id) AS all_orders\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  CASE WHEN c.is_repeat = 1 THEN 'repeat' ELSE 'one-time' END = 'repeat'\n  AND d.year = 2017\nLIMIT 500",
+      "result_table": "all_orders\n3265",
+      "gold_table": "all_orders\n3265",
+      "method": "Distinct orders were counted across every status for customers flagged as repeat, using purchase dates in calendar year 2017.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 14823,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 8,
+        "input_tokens": 11627,
+        "output_tokens": 842,
+        "cost_usd": 0.083395
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response exactly matches the reference result: repeat customers placed 3,265 orders in 2017 when counting every status. The comma formatting and wording \u201cany status\u201d are equivalent to the expected value of 3265."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response fully addressed the question about the number of 2017 orders from repeat customers across all statuses, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 117,
+      "question": "Of the orders repeat customers placed last month, what percentage was delivered late?",
+      "tags": [
+        "phrasing",
+        "kpi",
+        "filter",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Late delivery %: 2.52%.\n\nNote: \"last month (2018-07)\" resolved to 2018-07..2018-07 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  SUM(CASE WHEN o.delivered_late = 1 THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(o.delivered_late), 0) AS late_delivery_rate\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.status = 'delivered'\n  AND o.delivered_late IS NOT NULL\n  AND c.is_repeat = 1\n  AND d.year_month >= '2018-07'\n  AND d.year_month <= '2018-07'\nLIMIT 500",
+      "result_table": "late_delivery_rate\n2.52",
+      "gold_table": "late_delivery_rate\n2.52",
+      "method": "Delivered orders flagged late divided by all delivered orders with a late-delivery flag, as a percentage, for repeat-customer purchases in July 2018.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 18244,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 8,
+        "input_tokens": 11420,
+        "output_tokens": 1211,
+        "cost_usd": 0.09343
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response directly answers the requested late-delivery percentage for repeat-customer orders last month as 2.52%, exactly matching the reference late_delivery_rate of 2.52. The added clarification that last month resolves to July 2018 does not contradict the reference or introduce any factual discrepancy."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because there are no contradictions; the actual output is fully consistent with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly and fully addressed the requested percentage of repeat-customer orders delivered late last month, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 118,
+      "question": "On average, how many items are in an order from customers in Mato Grosso?",
+      "tags": [
+        "phrasing",
+        "kpi",
+        "filter"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Items per order: 1.17.",
+      "sql": "SELECT\n  AVG(o.item_count) AS basket_size\nFROM fact_orders AS o\nJOIN dim_customer AS c\n  ON c.customer_key = o.customer_key\nJOIN dim_date AS d\n  ON d.date_key = o.purchase_date\nWHERE\n  o.status = 'delivered'\n  AND c.customer_state = 'MT'\n  AND d.date_key <= DATE('2018-08-31')\nLIMIT 500",
+      "result_table": "basket_size\n1.17",
+      "gold_table": "basket_size\n1.17",
+      "method": "Average item count per delivered order for customers in Mato Grosso, using purchases on or before August 31, 2018, at the overall aggregate level.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 15139,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 8,
+        "input_tokens": 11597,
+        "output_tokens": 847,
+        "cost_usd": 0.083395
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response exactly matches the authoritative reference: it reports an average of 1.17 items per order for customers in Mato Grosso, with no contradictory or omitted figures."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions with the retrieval context and is fully faithful."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response fully and directly answered the question about the average number of items per order for customers in Mato Grosso, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 119,
+      "question": "For orders placed last month, what share of customers were repeat buyers on each day of the week?",
+      "tags": [
+        "phrasing",
+        "breakdown",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 7 groups. Highest Repeat customer rate %: 6 (5.67%); lowest: 5 (4.04%).\n\n- 6 \u2014 Repeat customer rate %: 5.67%\n- 4 \u2014 Repeat customer rate %: 4.90%\n- 3 \u2014 Repeat customer rate %: 4.74%\n- 2 \u2014 Repeat customer rate %: 4.42%\n- 1 \u2014 Repeat customer rate %: 4.35%\n- 7 \u2014 Repeat customer rate %: 4.04%\n- 5 \u2014 Repeat customer rate %: 4.04%\n\nNote: \"last month\" resolved to 2018-07..2018-07 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  d.day_of_week AS weekday,\n  COUNT(DISTINCT CASE WHEN c.is_repeat = 1 THEN o.customer_key END) * 100.0 / NULLIF(COUNT(DISTINCT o.customer_key), 0) AS repeat_customer_rate\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.status = 'delivered' AND d.year_month >= '2018-07' AND d.year_month <= '2018-07'\nGROUP BY\n  d.day_of_week\nORDER BY\n  repeat_customer_rate DESC NULLS FIRST\nLIMIT 100",
+      "result_table": "weekday | repeat_customer_rate\n6 | 5.67\n4 | 4.90\n3 | 4.74\n2 | 4.42\n1 | 4.35\n7 | 4.04\n5 | 4.04",
+      "gold_table": "weekday | repeat_customer_rate\n1 | 4.35\n2 | 4.42\n3 | 4.74\n4 | 4.90\n5 | 4.04\n6 | 5.67\n7 | 4.04",
+      "method": "Distinct customers flagged as repeat buyers divided by all distinct customers, as a percentage, for delivered orders purchased in July 2018, grouped by purchase weekday.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 21912,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 10,
+        "input_tokens": 14472,
+        "output_tokens": 1602,
+        "cost_usd": 0.12042
+      },
+      "scores": {
+        "correctness": {
+          "score": 0.9,
+          "passed": true,
+          "reason": "All seven weekday repeat-customer rates exactly match the reference: weekdays 1\u20137 have 4.35%, 4.42%, 4.74%, 4.90%, 4.04%, 5.67%, and 4.04%, respectively. Weekday 6 is correctly identified as highest. The only minor shortcoming is that the summary names weekday 5 alone as lowest even though weekdays 5 and 7 are tied at 4.04%; however, both tied values are included in the detailed list."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions with the retrieval context and is fully faithful."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response fully addressed the requested daily share of repeat buyers for orders placed last month, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 120,
+      "question": "How much freight did we charge last month for each payment method?",
+      "tags": [
+        "phrasing",
+        "breakdown",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 4 groups. Highest Freight revenue: credit_card (BRL 116,632.03); lowest: voucher (BRL 3,871.80).\n\n- credit_card \u2014 Freight revenue: BRL 116,632.03\n- boleto \u2014 Freight revenue: BRL 33,578.15\n- debit_card \u2014 Freight revenue: BRL 5,771.84\n- voucher \u2014 Freight revenue: BRL 3,871.80\n\nNote: \"last month\" resolved to 2018-07..2018-07 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  o.payment_type AS payment_type,\n  SUM(oi.freight_value) AS freight\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nJOIN fact_orders AS o\n  ON oi.order_id = o.order_id\nWHERE\n  oi.status = 'delivered'\n  AND d.year_month >= '2018-07'\n  AND d.year_month <= '2018-07'\nGROUP BY\n  o.payment_type\nORDER BY\n  freight DESC NULLS FIRST\nLIMIT 100",
+      "result_table": "payment_type | freight\ncredit_card | 116632.03\nboleto | 33578.15\ndebit_card | 5771.84\nvoucher | 3871.80",
+      "gold_table": "payment_type | freight\nboleto | 33578.15\ncredit_card | 116632.03\ndebit_card | 5771.84\nvoucher | 3871.80",
+      "method": "Freight values were summed for delivered orders purchased in July 2018, grouped by payment method.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 15635,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 8,
+        "input_tokens": 12341,
+        "output_tokens": 1083,
+        "cost_usd": 0.094195
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response matches all four reference payment methods and freight amounts exactly: credit_card BRL 116,632.03, boleto BRL 33,578.15, debit_card BRL 5,771.84, and voucher BRL 3,871.80. It also correctly identifies credit_card as the highest and voucher as the lowest; the added date-resolution note does not contradict the requested result."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and is fully consistent with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly addressed the requested freight charges for each payment method last month, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 121,
+      "question": "How long did deliveries take on average in each state for orders placed last month?",
+      "tags": [
+        "phrasing",
+        "breakdown",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 27 groups. Highest Average delivery days: AP (31.05); lowest: SP (6.71).\n\n- AP \u2014 Average delivery days: 31.05\n- AL \u2014 Average delivery days: 23.33\n- AM \u2014 Average delivery days: 22.27\n- RR \u2014 Average delivery days: 18.82\n- MA \u2014 Average delivery days: 17.72\n- The full returned result is available in the results table.\n\nNote: \"last month\" resolved to 2018-07..2018-07 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  c.customer_state AS state,\n  AVG(o.delivery_days) AS avg_delivery_days\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.status = 'delivered'\n  AND o.delivery_days IS NOT NULL\n  AND d.year_month >= '2018-07'\n  AND d.year_month <= '2018-07'\nGROUP BY\n  c.customer_state\nORDER BY\n  avg_delivery_days DESC NULLS FIRST\nLIMIT 100",
+      "result_table": "state | avg_delivery_days\nAP | 31.05\nAL | 23.33\nAM | 22.27\nRR | 18.82\nMA | 17.72\nPI | 15.41\nPA | 15.30\nPB | 14.77\nTO | 14.56\nSE | 14.45\nAC | 13.85\nBA | 13.56\nRO | 13.27\nPE | 13.06\nRN | 13.05\nMT | 12.73\nCE | 12.72\nES | 12.29\nGO | 12.17\nMS | 11.54\nRS | 10.41\nRJ | 9.56\nSC | 9.46\nDF | 9.39\nPR | 8.64\nMG | 8.43\nSP | 6.71",
+      "gold_table": "state | avg_delivery_days\nAC | 13.85\nAL | 23.33\nAM | 22.27\nAP | 31.05\nBA | 13.56\nCE | 12.72\nDF | 9.39\nES | 12.29\nGO | 12.17\nMA | 17.72\nMG | 8.43\nMS | 11.54\nMT | 12.73\nPA | 15.30\nPB | 14.77\nPE | 13.06\nPI | 15.41\nPR | 8.64\nRJ | 9.56\nRN | 13.05\nRO | 13.27\nRR | 18.82\nRS | 10.41\nSC | 9.46\nSE | 14.45\nSP | 6.71\nTO | 14.56",
+      "method": "Average delivery days for delivered orders with a recorded delivery duration, filtered to purchases made in July 2018 and grouped by customer state.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 17865,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 9,
+        "input_tokens": 13826,
+        "output_tokens": 1110,
+        "cost_usd": 0.10243
+      },
+      "scores": {
+        "correctness": {
+          "score": 0.3,
+          "passed": false,
+          "reason": "The response correctly reports 27 groups, identifies AP as highest at 31.05 and SP as lowest at 6.71, and gives correct values for AL, AM, RR, and MA. However, the request asks for the average in each state, and the response omits 21 of the 27 state figures, merely referring to an unavailable results table. This is a major completeness failure under the evaluation criteria."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The answer fully addressed the request by providing the average delivery time for each state for orders placed last month, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 122,
+      "question": "In the first quarter of 2018, what was the average number of installments by day of the week?",
+      "tags": [
+        "phrasing",
+        "breakdown"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 7 groups. Highest Average installments: 6 (3.02); lowest: 2 (2.62).\n\n- 6 \u2014 Average installments: 3.02\n- 7 \u2014 Average installments: 2.83\n- 5 \u2014 Average installments: 2.74\n- 3 \u2014 Average installments: 2.71\n- 4 \u2014 Average installments: 2.70\n- 1 \u2014 Average installments: 2.70\n- 2 \u2014 Average installments: 2.62\n\nNote: \"Q1 2018\" resolved to 2018 Q1 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  d.day_of_week AS weekday,\n  AVG(o.installments) AS avg_installments\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nWHERE\n  o.installments IS NOT NULL AND d.year = 2018 AND d.quarter = 1\nGROUP BY\n  d.day_of_week\nORDER BY\n  avg_installments DESC NULLS FIRST\nLIMIT 500",
+      "result_table": "weekday | avg_installments\n6 | 3.02\n7 | 2.83\n5 | 2.74\n3 | 2.71\n4 | 2.70\n1 | 2.70\n2 | 2.62",
+      "gold_table": "weekday | avg_installments\n1 | 2.70\n2 | 2.62\n3 | 2.71\n4 | 2.70\n5 | 2.74\n6 | 3.02\n7 | 2.83",
+      "method": "Average non-null installment count for purchases from calendar Q1 2018, grouped by the purchase date\u2019s weekday code.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 16847,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 8,
+        "input_tokens": 12519,
+        "output_tokens": 1163,
+        "cost_usd": 0.097485
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response includes all seven weekday groups and every average matches the reference: 1 (2.70), 2 (2.62), 3 (2.71), 4 (2.70), 5 (2.74), 6 (3.02), and 7 (2.83). Its highest (weekday 6 at 3.02) and lowest (weekday 2 at 2.62) summaries are also correct; ordering the rows by average rather than weekday does not affect accuracy."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and is fully aligned with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response fully addressed the requested average number of installments by day of the week for the first quarter of 2018, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 123,
+      "question": "How many distinct customers bought with each payment type last month?",
+      "tags": [
+        "phrasing",
+        "breakdown",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 4 groups. Highest Customers: credit_card (4,521); lowest: voucher (164).\n\n- credit_card \u2014 Customers: 4,521\n- boleto \u2014 Customers: 1,188\n- debit_card \u2014 Customers: 230\n- voucher \u2014 Customers: 164\n\nNote: \"last month\" resolved to 2018-07..2018-07 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  o.payment_type AS payment_type,\n  COUNT(DISTINCT o.customer_key) AS customers\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nWHERE\n  o.status = 'delivered' AND d.year_month >= '2018-07' AND d.year_month <= '2018-07'\nGROUP BY\n  o.payment_type\nORDER BY\n  customers DESC NULLS FIRST\nLIMIT 100",
+      "result_table": "payment_type | customers\ncredit_card | 4521\nboleto | 1188\ndebit_card | 230\nvoucher | 164",
+      "gold_table": "payment_type | customers\nboleto | 1188\ncredit_card | 4521\ndebit_card | 230\nvoucher | 164",
+      "method": "Distinct customers with delivered orders purchased in July 2018 were counted separately for each payment type.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 17145,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 8,
+        "input_tokens": 11430,
+        "output_tokens": 981,
+        "cost_usd": 0.08658
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response matches the reference for all four payment types and customer counts: credit_card 4,521, boleto 1,188, debit_card 230, and voucher 164. It also correctly identifies credit_card as the highest and voucher as the lowest, with no contradictory or omitted reference figures."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response fully addressed the request without including any irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 124,
+      "question": "Which category groups had the most orders last quarter? Show the top ten.",
+      "tags": [
+        "phrasing",
+        "topn",
+        "relative"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 10 groups. Highest Orders: Home & Furniture (6,592); lowest: Other (132).\n\n- Home & Furniture \u2014 Orders: 6,592\n- Electronics \u2014 Orders: 2,841\n- Beauty & Health \u2014 Orders: 2,594\n- Sports & Leisure \u2014 Orders: 2,570\n- Fashion \u2014 Orders: 1,957\n- Baby & Pets \u2014 Orders: 1,066\n- Auto & Industry \u2014 Orders: 1,059\n- Books & Stationery \u2014 Orders: 733\n- Food & Drink \u2014 Orders: 233\n- Other \u2014 Orders: 132\n\nNote: \"last quarter (2018-Q2)\" resolved to 2018 Q2 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  p.category_group AS category_group,\n  COUNT(DISTINCT o.order_id) AS order_count\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nJOIN dim_product AS p\n  ON oi.product_key = p.product_key\nJOIN fact_orders AS o\n  ON oi.order_id = o.order_id\nWHERE\n  o.status = 'delivered' AND d.year = 2018 AND d.quarter = 2\nGROUP BY\n  p.category_group\nORDER BY\n  order_count DESC NULLS FIRST\nLIMIT 10",
+      "result_table": "category_group | order_count\nHome & Furniture | 6592\nElectronics | 2841\nBeauty & Health | 2594\nSports & Leisure | 2570\nFashion | 1957\nBaby & Pets | 1066\nAuto & Industry | 1059\nBooks & Stationery | 733\nFood & Drink | 233\nOther | 132",
+      "gold_table": "category_group | order_count\nHome & Furniture | 6592\nElectronics | 2841\nBeauty & Health | 2594\nSports & Leisure | 2570\nFashion | 1957\nBaby & Pets | 1066\nAuto & Industry | 1059\nBooks & Stationery | 733\nFood & Drink | 233\nOther | 132",
+      "method": "Distinct delivered orders were counted by product category group for purchases in calendar 2018-Q2, then ranked in descending order and limited to the top ten.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 18375,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 9,
+        "input_tokens": 14534,
+        "output_tokens": 1179,
+        "cost_usd": 0.10804
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response exactly matches the reference table for all ten category groups, including their descending rank order and order counts. The stated highest group, Home & Furniture with 6,592 orders, and lowest group, Other with 132, are also correct; formatting differences such as thousands separators are acceptable."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions with the retrieval context and is fully faithful."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The answer fully addressed the request by identifying the ten category groups with the most orders last quarter, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 125,
+      "question": "Which ten sellers had the highest freight as a share of their revenue in the fourth quarter of 2017?",
+      "tags": [
+        "phrasing",
+        "topn"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 10 groups. Highest Freight ratio %: 3d62f86afa7c73be2628a3be1423f5a0 (427.17%); lowest: e84ad2127668df3aafc6b73531a0beb8 (133.43%).\n\n- 3d62f86afa7c73be2628a3be1423f5a0 \u2014 Freight ratio %: 427.17%\n- 6d988d6174a2c27441597174f8905515 \u2014 Freight ratio %: 310.82%\n- d2f3e277560ed4c6361284429b00f037 \u2014 Freight ratio %: 290.38%\n- 08061dc0fc165ed41288cc7acde738ee \u2014 Freight ratio %: 203.92%\n- 94b9108d4b637ba65bb4f1e53cfcf8d8 \u2014 Freight ratio %: 202.08%\n- 57c764b4a836300be881e2ff86e449f9 \u2014 Freight ratio %: 177.04%\n- 077c5fae4bea9500e3737b16f71b9d3a \u2014 Freight ratio %: 171.67%\n- 9996ae921c50e8dff411ac69c0b4bb8b \u2014 Freight ratio %: 147.04%\n- c18309219e789960add0b2255ca4b091 \u2014 Freight ratio %: 142.42%\n- e84ad2127668df3aafc6b73531a0beb8 \u2014 Freight ratio %: 133.43%",
+      "sql": "SELECT\n  s.seller_id AS seller,\n  SUM(oi.freight_value) * 100.0 / NULLIF(SUM(oi.price), 0) AS freight_ratio\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nJOIN dim_seller AS s\n  ON oi.seller_key = s.seller_key\nWHERE\n  oi.status = 'delivered'\n  AND d.year = 2017\n  AND d.quarter = 4\n  AND d.year_month >= '2017-10'\n  AND d.year_month <= '2017-12'\nGROUP BY\n  s.seller_id\nORDER BY\n  freight_ratio DESC NULLS FIRST\nLIMIT 10",
+      "result_table": "seller | freight_ratio\n3d62f86afa7c73be2628a3be1423f5a0 | 427.17\n6d988d6174a2c27441597174f8905515 | 310.82\nd2f3e277560ed4c6361284429b00f037 | 290.38\n08061dc0fc165ed41288cc7acde738ee | 203.92\n94b9108d4b637ba65bb4f1e53cfcf8d8 | 202.08\n57c764b4a836300be881e2ff86e449f9 | 177.04\n077c5fae4bea9500e3737b16f71b9d3a | 171.67\n9996ae921c50e8dff411ac69c0b4bb8b | 147.04\nc18309219e789960add0b2255ca4b091 | 142.42\ne84ad2127668df3aafc6b73531a0beb8 | 133.43",
+      "gold_table": "seller | freight_ratio\n3d62f86afa7c73be2628a3be1423f5a0 | 427.17\n6d988d6174a2c27441597174f8905515 | 310.82\nd2f3e277560ed4c6361284429b00f037 | 290.38\n08061dc0fc165ed41288cc7acde738ee | 203.92\n94b9108d4b637ba65bb4f1e53cfcf8d8 | 202.08\n57c764b4a836300be881e2ff86e449f9 | 177.04\n077c5fae4bea9500e3737b16f71b9d3a | 171.67\n9996ae921c50e8dff411ac69c0b4bb8b | 147.04\nc18309219e789960add0b2255ca4b091 | 142.42\ne84ad2127668df3aafc6b73531a0beb8 | 133.43",
+      "method": "Freight as a share of revenue was calculated as total freight value divided by total item price, multiplied by 100, for delivered orders purchased in Q4 2017, grouped by seller and ranked from highest to lowest.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 17197,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 8,
+        "input_tokens": 12701,
+        "output_tokens": 1051,
+        "cost_usd": 0.095035
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response exactly matches the reference: all ten seller IDs are present in the correct descending ranking, and every freight-to-revenue ratio matches, from 3d62f86afa7c73be2628a3be1423f5a0 at 427.17% through e84ad2127668df3aafc6b73531a0beb8 at 133.43%. The percentage formatting is an acceptable unit/wording difference, and no requested figures are omitted or contradicted."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly and fully addressed the request to identify the ten sellers with the highest freight-to-revenue share in Q4 2017, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 126,
+      "question": "Which three states had the highest share of 1- and 2-star reviews in 2017?",
+      "tags": [
+        "phrasing",
+        "topn"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 3 groups. Highest Low review rate %: AL (24.02%); lowest: MA (21.65%).\n\n- AL \u2014 Low review rate %: 24.02%\n- SE \u2014 Low review rate %: 21.99%\n- MA \u2014 Low review rate %: 21.65%",
+      "sql": "SELECT\n  c.customer_state AS state,\n  SUM(CASE WHEN o.review_score <= 2 THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(o.review_score), 0) AS low_review_rate\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.review_score IS NOT NULL AND d.year = 2017\nGROUP BY\n  c.customer_state\nORDER BY\n  low_review_rate DESC NULLS FIRST\nLIMIT 3",
+      "result_table": "state | low_review_rate\nAL | 24.02\nSE | 21.99\nMA | 21.65",
+      "gold_table": "state | low_review_rate\nAL | 24.02\nSE | 21.99\nMA | 21.65",
+      "method": "Orders with review scores of 1 or 2 divided by all orders with a non-null review score, as a percentage, for purchases in 2017, grouped by customer state and ranked descending.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 13002,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 7,
+        "input_tokens": 11227,
+        "output_tokens": 906,
+        "cost_usd": 0.083315
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response correctly identifies all three states in descending order\u2014AL, SE, and MA\u2014and matches the reference low-review rates exactly: 24.02%, 21.99%, and 21.65%. It also accurately labels AL as highest and MA as lowest among the three, with no omissions or contradictions."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly identified the three states with the highest share of 1- and 2-star reviews in 2017, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 127,
+      "question": "Month by month in 2018, how many sellers sold to customers in SP?",
+      "tags": [
+        "phrasing",
+        "trend",
+        "filter"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 8 groups. Highest Active sellers: 2018-08 (925); lowest: 2018-02 (657).\n\n- 2018-01 \u2014 Active sellers: 684\n- 2018-02 \u2014 Active sellers: 657\n- 2018-03 \u2014 Active sellers: 722\n- 2018-04 \u2014 Active sellers: 815\n- 2018-05 \u2014 Active sellers: 808\n- 2018-06 \u2014 Active sellers: 845\n- 2018-07 \u2014 Active sellers: 846\n- 2018-08 \u2014 Active sellers: 925\n\nNote: \"2018 through August (as of 2018-08-31)\" resolved to 2018 2018-01..2018-08 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  d.year_month AS month,\n  COUNT(DISTINCT oi.seller_key) AS sellers\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON oi.customer_key = c.customer_key\nWHERE\n  oi.status = 'delivered'\n  AND c.customer_state = 'SP'\n  AND d.year = 2018\n  AND d.year_month >= '2018-01'\n  AND d.year_month <= '2018-08'\nGROUP BY\n  d.year_month\nORDER BY\n  d.year_month ASC NULLS LAST\nLIMIT 100",
+      "result_table": "month | sellers\n2018-01 | 684\n2018-02 | 657\n2018-03 | 722\n2018-04 | 815\n2018-05 | 808\n2018-06 | 845\n2018-07 | 846\n2018-08 | 925",
+      "gold_table": "month | sellers\n2018-01 | 684\n2018-02 | 657\n2018-03 | 722\n2018-04 | 815\n2018-05 | 808\n2018-06 | 845\n2018-07 | 846\n2018-08 | 925",
+      "method": "Counted distinct sellers on delivered order items purchased from January through August 2018, filtered to customers in SP and grouped by purchase month.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 16833,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 8,
+        "input_tokens": 13138,
+        "output_tokens": 1176,
+        "cost_usd": 0.10097
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "All eight monthly seller counts from January through August 2018 exactly match the reference: 684, 657, 722, 815, 808, 845, 846, and 925. The stated highest month (August, 925), lowest month (February, 657), and total of eight groups are also correct, with no omissions or contradictions."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response fully and directly addresses the request for the monthly number of sellers who sold to customers in SP in 2018, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 128,
+      "question": "How did the average order value of debit card orders move month by month in 2018?",
+      "tags": [
+        "phrasing",
+        "trend",
+        "filter"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 8 groups. Highest Average order value: 2018-05 (BRL 177.41); lowest: 2018-03 (BRL 83.53).\n\n- 2018-01 \u2014 Average order value: BRL 88.77\n- 2018-02 \u2014 Average order value: BRL 89.29\n- 2018-03 \u2014 Average order value: BRL 83.53\n- 2018-04 \u2014 Average order value: BRL 92.66\n- 2018-05 \u2014 Average order value: BRL 177.41\n- 2018-06 \u2014 Average order value: BRL 174.70\n- 2018-07 \u2014 Average order value: BRL 141.42\n- 2018-08 \u2014 Average order value: BRL 145.66\n\nNote: \"2018 through August (as of 2018-08-31)\" resolved to 2018 2018-01..2018-08 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  d.year_month AS month,\n  AVG(o.product_value) AS avg_order_value\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nWHERE\n  o.status = 'delivered'\n  AND o.payment_type = 'debit_card'\n  AND d.year = 2018\n  AND d.year_month >= '2018-01'\n  AND d.year_month <= '2018-08'\nGROUP BY\n  d.year_month\nORDER BY\n  d.year_month ASC NULLS LAST\nLIMIT 100",
+      "result_table": "month | avg_order_value\n2018-01 | 88.77\n2018-02 | 89.29\n2018-03 | 83.53\n2018-04 | 92.66\n2018-05 | 177.41\n2018-06 | 174.70\n2018-07 | 141.42\n2018-08 | 145.66",
+      "gold_table": "month | avg_order_value\n2018-01 | 88.77\n2018-02 | 89.29\n2018-03 | 83.53\n2018-04 | 92.66\n2018-05 | 177.41\n2018-06 | 174.70\n2018-07 | 141.42\n2018-08 | 145.66",
+      "method": "Average product value for delivered debit-card orders purchased from January through August 2018, grouped by purchase month.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 18013,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 8,
+        "input_tokens": 12618,
+        "output_tokens": 1106,
+        "cost_usd": 0.09627
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response lists all eight monthly average order values from January through August 2018, and every figure exactly matches the reference table. Its identification of May as the highest value (BRL 177.41) and March as the lowest (BRL 83.53) is also consistent with those figures, with only acceptable currency formatting and extra contextual wording."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and is fully aligned with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The answer fully addressed the requested month-by-month movement in the average order value of debit card orders during 2018, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 129,
+      "question": "Compare 2018 revenue with 2017 for each category group.",
+      "tags": [
+        "phrasing",
+        "compare"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": false,
+      "detail": "missing columns ['current_period', 'previous_period']",
+      "answer": "The query returned 10 groups. Highest Revenue (GMV): Home & Furniture (BRL 2,331,964.16); lowest: Food & Drink (BRL 45,683.54).\n\n- Home & Furniture \u2014 Revenue (GMV): BRL 2,331,964.16\n- Sports & Leisure \u2014 Revenue (GMV): BRL 1,027,762.70\n- Electronics \u2014 Revenue (GMV): BRL 984,704.66\n- Beauty & Health \u2014 Revenue (GMV): BRL 931,386.39\n- Fashion \u2014 Revenue (GMV): BRL 834,855.13\n- Auto & Industry \u2014 Revenue (GMV): BRL 421,723.31\n- Baby & Pets \u2014 Revenue (GMV): BRL 377,465.43\n- Books & Stationery \u2014 Revenue (GMV): BRL 191,920.86\n- Other \u2014 Revenue (GMV): BRL 70,658.94\n- Food & Drink \u2014 Revenue (GMV): BRL 45,683.54",
+      "sql": "SELECT\n  p.category_group AS category_group,\n  SUM(oi.price) AS revenue\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nJOIN dim_product AS p\n  ON oi.product_key = p.product_key\nWHERE\n  oi.status = 'delivered' AND d.year = 2018\nGROUP BY\n  p.category_group\nORDER BY\n  revenue DESC NULLS FIRST\nLIMIT 100",
+      "result_table": "category_group | revenue\nHome & Furniture | 2331964.16\nSports & Leisure | 1027762.70\nElectronics | 984704.66\nBeauty & Health | 931386.39\nFashion | 834855.13\nAuto & Industry | 421723.31\nBaby & Pets | 377465.43\nBooks & Stationery | 191920.86\nOther | 70658.94\nFood & Drink | 45683.54",
+      "gold_table": "category_group | current_period | previous_period\nAuto & Industry | 421723.31 | 291700.87\nBaby & Pets | 377465.43 | 232591.20\nBeauty & Health | 931386.39 | 684852.55\nBooks & Stationery | 191920.86 | 125762.38\nElectronics | 984704.66 | 883696.01\nFashion | 834855.13 | 662062.44\nFood & Drink | 45683.54 | 20550.47\nHome & Furniture | 2331964.16 | 1759925.32\nOther | 70658.94 | 100731.80\nSports & Leisure | 1027762.70 | 1201028.97",
+      "method": "Sum of item prices on delivered orders, BRL, excluding freight, counting delivered orders only, for 2018, grouped by category group.",
+      "attempts": 1,
+      "critic": "revise",
+      "total_ms": 7267,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 2039,
+        "output_tokens": 525,
+        "cost_usd": 0.025945
+      },
+      "scores": {
+        "correctness": {
+          "score": 0.4,
+          "passed": false,
+          "reason": "All 10 category groups and their 2018/current-period revenues match the reference, including Home & Furniture as highest and Food & Drink as lowest for 2018. However, the response omits every 2017/previous-period value and provides no year-over-year comparison, despite the input explicitly requesting 2018 revenue compared with 2017 for each group."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and is fully consistent with the retrieval context."
+        },
+        "relevancy": {
+          "score": 0.09090909090909091,
+          "passed": false,
+          "reason": "The score is 0.09 because the output provides only a single revenue figure and does not identify the year or compare 2018 with 2017 for each category group. It earns minimal credit for mentioning revenue, but it fails to perform the requested comparison."
+        }
+      }
+    },
+    {
+      "id": 130,
+      "question": "How did total payments in Q2 2018 compare with Q1 2018 for repeat and one-time customers?",
+      "tags": [
+        "phrasing",
+        "compare"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": false,
+      "detail": "missing columns ['current_period', 'previous_period']",
+      "answer": "No rows matched the requested filters.",
+      "sql": "SELECT\n  CASE WHEN c.is_repeat = 1 THEN 'repeat' ELSE 'one-time' END AS customer_type,\n  SUM(o.payment_value) AS payment_value\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.status = 'delivered'\n  AND CASE WHEN c.is_repeat = 1 THEN 'repeat' ELSE 'one-time' END = 'one-time'\n  AND CASE WHEN c.is_repeat = 1 THEN 'repeat' ELSE 'one-time' END = 'repeat'\n  AND d.year = 2018\n  AND d.quarter = 2\nGROUP BY\n  CASE WHEN c.is_repeat = 1 THEN 'repeat' ELSE 'one-time' END\nORDER BY\n  payment_value DESC NULLS FIRST\nLIMIT 100",
+      "result_table": "customer_type | payment_value",
+      "gold_table": "customer_type | current_period | previous_period\none-time | 3114232.39 | 2973569.08\nrepeat | 159628.93 | 192226.66",
+      "method": "Sum of payments on delivered orders, BRL (product value + freight, after vouchers), counting delivered orders only, for 2018 Q2, grouped by customer type, where customer type = one-time and customer type = repeat.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 5103,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 1682,
+        "output_tokens": 363,
+        "cost_usd": 0.0193
+      },
+      "scores": {
+        "correctness": {
+          "score": 0.0,
+          "passed": false,
+          "reason": "The response provides no figures or comparison for either customer type and incorrectly claims that no rows matched. The reference contains Q2 versus Q1 payments for one-time customers (3,114,232.39 vs. 2,973,569.08) and repeat customers (159,628.93 vs. 192,226.66), so all required entities and values are omitted and the claim contradicts the available results."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and is fully consistent with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response fully and directly addressed the comparison of total payments between Q2 2018 and Q1 2018 for both repeat and one-time customers, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 131,
+      "question": "How much revenue came from credit card orders in the Southeast in 2018?",
+      "tags": [
+        "beyond",
+        "kpi",
+        "filter"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Revenue (GMV): BRL 3,803,949.74.\n\nNote: \"2018 through 2018-08-31\" resolved to 2018 2018-01..2018-08 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  SUM(oi.price) AS revenue\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON oi.customer_key = c.customer_key\nJOIN fact_orders AS o\n  ON oi.order_id = o.order_id\nWHERE\n  oi.status = 'delivered'\n  AND o.payment_type = 'credit_card'\n  AND c.region = 'Southeast'\n  AND d.year = 2018\n  AND d.year_month >= '2018-01'\n  AND d.year_month <= '2018-08'\nLIMIT 500",
+      "result_table": "revenue\n3803949.74",
+      "gold_table": "revenue\n3803949.74",
+      "method": "Sum of item prices for delivered orders paid by credit card by customers in the Southeast, purchased from January through August 2018.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 19119,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 8,
+        "input_tokens": 12839,
+        "output_tokens": 1156,
+        "cost_usd": 0.098875
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The stated revenue of BRL 3,803,949.74 exactly matches the reference value 3803949.74. The added date-range note does not contradict the expected result and appropriately clarifies the 2018 data cutoff."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly and fully addressed the requested 2018 revenue from credit card orders in the Southeast, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 132,
+      "question": "How many delivered orders did customers in SP or RJ place in 2017?",
+      "tags": [
+        "beyond",
+        "kpi",
+        "filter"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Orders: 23,045.",
+      "sql": "SELECT\n  COUNT(DISTINCT o.order_id) AS order_count\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.status = 'delivered' AND c.customer_state IN ('SP', 'RJ') AND d.year = 2017\nLIMIT 500",
+      "result_table": "order_count\n23045",
+      "gold_table": "order_count\n23045",
+      "method": "Counted distinct delivered orders purchased in calendar year 2017 by customers whose state was SP or RJ.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 13815,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 8,
+        "input_tokens": 11669,
+        "output_tokens": 823,
+        "cost_usd": 0.083035
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response gives 23,045 delivered orders, which exactly matches the reference order_count of 23045 for customers in SP or RJ in 2017; the thousands separator is an acceptable formatting difference."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly and fully addressed the requested count of delivered orders placed by customers in SP or RJ in 2017, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 133,
+      "question": "What was the average review score for orders placed in 2018, excluding S\u00e3o Paulo state?",
+      "tags": [
+        "beyond",
+        "kpi",
+        "filter"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Average review score: 4.01.\n\nNote: \"2018 through 2018-08-31\" resolved to 2018 2018-01..2018-08 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  AVG(o.review_score) AS avg_review_score\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.review_score IS NOT NULL\n  AND c.customer_state <> 'SP'\n  AND d.year = 2018\n  AND d.year_month >= '2018-01'\n  AND d.year_month <= '2018-08'\nLIMIT 500",
+      "result_table": "avg_review_score\n4.01",
+      "gold_table": "avg_review_score\n4.01",
+      "method": "Average of non-null review scores for orders placed from January through August 2018 by customers outside S\u00e3o Paulo state, calculated overall without grouping.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 16705,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 8,
+        "input_tokens": 11944,
+        "output_tokens": 1063,
+        "cost_usd": 0.09161
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response gives an average review score of 4.01, exactly matching the reference value for 2018 orders excluding S\u00e3o Paulo state. The added date-range note does not contradict the reference or undermine the requested result."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions with the retrieval context and is fully faithful."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly and fully addressed the requested average review score for 2018 orders excluding S\u00e3o Paulo state, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 134,
+      "question": "Which states had more than 2,000 delivered orders in 2018?",
+      "tags": [
+        "beyond",
+        "breakdown",
+        "threshold"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 5 groups. Highest Orders: SP (23,335); lowest: PR (2,711).\n\n- SP \u2014 Orders: 23,335\n- RJ \u2014 Orders: 6,342\n- MG \u2014 Orders: 6,076\n- RS \u2014 Orders: 2,737\n- PR \u2014 Orders: 2,711\n\nNote: \"2018 through 2018-08-31\" resolved to 2018 2018-01..2018-08 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  c.customer_state AS state,\n  COUNT(DISTINCT o.order_id) AS order_count\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.status = 'delivered'\n  AND d.year = 2018\n  AND d.year_month >= '2018-01'\n  AND d.year_month <= '2018-08'\nGROUP BY\n  c.customer_state\nHAVING\n  COUNT(DISTINCT o.order_id) > 2000\nORDER BY\n  order_count DESC NULLS FIRST\nLIMIT 500",
+      "result_table": "state | order_count\nSP | 23335\nRJ | 6342\nMG | 6076\nRS | 2737\nPR | 2711",
+      "gold_table": "state | order_count\nMG | 6076\nPR | 2711\nRJ | 6342\nRS | 2737\nSP | 23335",
+      "method": "Distinct delivered orders were counted by customer state for purchases from January through August 2018, retaining only states with more than 2,000 orders.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 17668,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 8,
+        "input_tokens": 11988,
+        "output_tokens": 1107,
+        "cost_usd": 0.09315
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response identifies all five qualifying states and gives order counts that exactly match the reference: SP 23,335, RJ 6,342, MG 6,076, RS 2,737, and PR 2,711. Its highest (SP) and lowest (PR) rankings are also correct, and the different ordering and comma formatting are equivalent. The added date-range note does not contradict the reference."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because there are no contradictions; the actual output is fully aligned with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response fully addressed the question about which states had more than 2,000 delivered orders in 2018, with no irrelevant statements. Great job staying focused."
+        }
+      }
+    },
+    {
+      "id": 135,
+      "question": "What is the average order value by state, counting only states with at least 1,000 delivered orders?",
+      "tags": [
+        "beyond",
+        "breakdown",
+        "threshold"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 12 groups.\n\n- CE \u2014 Average order value: BRL 171.73; Orders: 1,281\n- PE \u2014 Average order value: BRL 158.09; Orders: 1,592\n- BA \u2014 Average order value: BRL 151.61; Orders: 3,254\n- GO \u2014 Average order value: BRL 144.75; Orders: 1,956\n- SC \u2014 Average order value: BRL 142.86; Orders: 3,547\n- The full returned result is available in the results table.",
+      "sql": "SELECT\n  c.customer_state AS state,\n  AVG(o.product_value) AS avg_order_value,\n  COUNT(DISTINCT o.order_id) AS order_count\nFROM fact_orders AS o\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.status = 'delivered'\nGROUP BY\n  c.customer_state\nHAVING\n  COUNT(DISTINCT o.order_id) >= 1000\nORDER BY\n  avg_order_value DESC NULLS FIRST\nLIMIT 100",
+      "result_table": "state | avg_order_value | order_count\nCE | 171.73 | 1281\nPE | 158.09 | 1592\nBA | 151.61 | 3254\nGO | 144.75 | 1956\nSC | 142.86 | 3547\nRJ | 142.46 | 12351\nDF | 142.37 | 2077\nMG | 136.75 | 11351\nRS | 136.38 | 5345\nPR | 135.16 | 4921\nES | 134.64 | 1996\nSP | 125.16 | 40506",
+      "gold_table": "state | avg_order_value\nBA | 151.61\nCE | 171.73\nDF | 142.37\nES | 134.64\nGO | 144.75\nMG | 136.75\nPE | 158.09\nPR | 135.16\nRJ | 142.46\nRS | 136.38\nSC | 142.86\nSP | 125.16",
+      "method": "Average product value was calculated across delivered-order records by customer state, with distinct delivered orders counted and only states with at least 1,000 retained.",
+      "attempts": 2,
+      "critic": "pass",
+      "total_ms": 36897,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 11,
+        "input_tokens": 18243,
+        "output_tokens": 2257,
+        "cost_usd": 0.158925
+      },
+      "scores": {
+        "correctness": {
+          "score": 0.4,
+          "passed": false,
+          "reason": "The five listed states\u2014CE, PE, BA, GO, and SC\u2014have average order values that exactly match the reference, and the stated total of 12 groups matches the 12 qualifying states. However, the response omits the average order values for DF, ES, MG, PR, RJ, RS, and SP, despite the input requesting results by state. The added order counts are not contradicted by the reference, but referring to an unavailable results table does not remedy the substantial omissions."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and is fully consistent with the retrieval context."
+        },
+        "relevancy": {
+          "score": 0.8571428571428571,
+          "passed": true,
+          "reason": "The score is 0.86 because the response appears to direct the user to a relevant external results table, but it does not actually provide the requested average order value by state for states with at least 1,000 delivered orders."
+        }
+      }
+    },
+    {
+      "id": 136,
+      "question": "Show average delivery days and the late delivery rate by region for 2018.",
+      "tags": [
+        "beyond",
+        "breakdown",
+        "two-metrics",
+        "percent"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 5 groups.\n\n- North \u2014 Average delivery days: 23.70; Late delivery %: 12.36%\n- Northeast \u2014 Average delivery days: 19.51; Late delivery %: 14.43%\n- Center-West \u2014 Average delivery days: 14.65; Late delivery %: 7.93%\n- South \u2014 Average delivery days: 13.74; Late delivery %: 6.71%\n- Southeast \u2014 Average delivery days: 10.40; Late delivery %: 6.95%",
+      "sql": "SELECT\n  c.region AS region,\n  AVG(o.delivery_days) AS avg_delivery_days,\n  SUM(CASE WHEN o.delivered_late = 1 THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(o.delivered_late), 0) AS late_delivery_rate\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.status = 'delivered'\n  AND o.delivery_days IS NOT NULL\n  AND o.delivered_late IS NOT NULL\n  AND d.year = 2018\nGROUP BY\n  c.region\nORDER BY\n  avg_delivery_days DESC NULLS FIRST\nLIMIT 100",
+      "result_table": "region | avg_delivery_days | late_delivery_rate\nNorth | 23.70 | 12.36\nNortheast | 19.51 | 14.43\nCenter-West | 14.65 | 7.93\nSouth | 13.74 | 6.71\nSoutheast | 10.40 | 6.95",
+      "gold_table": "region | avg_delivery_days | late_delivery_rate\nCenter-West | 14.65 | 7.93\nNorth | 23.70 | 12.36\nNortheast | 19.51 | 14.43\nSouth | 13.74 | 6.71\nSoutheast | 10.40 | 6.95",
+      "method": "Average delivery days and the percentage of delivered orders flagged late were calculated for delivered purchases in 2018 with complete delivery metrics, grouped by customer region.",
+      "attempts": 2,
+      "critic": "pass",
+      "total_ms": 15526,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 6,
+        "input_tokens": 8252,
+        "output_tokens": 1258,
+        "cost_usd": 0.079
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "All five regions and both requested 2018 metrics exactly match the reference: Center-West (14.65, 7.93%), North (23.70, 12.36%), Northeast (19.51, 14.43%), South (13.74, 6.71%), and Southeast (10.40, 6.95%). The different row order does not change the results, and no figures or entities are omitted or contradicted."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and is fully aligned with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response fully addresses the request to show average delivery days and late delivery rate by region for 2018, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 137,
+      "question": "Give me revenue and the number of orders by region for 2018.",
+      "tags": [
+        "beyond",
+        "breakdown",
+        "two-metrics"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 5 groups.\n\n- Southeast \u2014 Orders: 36,800; Revenue (GMV): BRL 4,786,051.31\n- South \u2014 Orders: 7,333; Revenue (GMV): BRL 1,033,908.97\n- Northeast \u2014 Orders: 4,671; Revenue (GMV): BRL 785,374.79\n- Center-West \u2014 Orders: 3,113; Revenue (GMV): BRL 451,261.13\n- North \u2014 Orders: 866; Revenue (GMV): BRL 161,528.92",
+      "sql": "SELECT\n  c.region AS region,\n  COUNT(DISTINCT o.order_id) AS order_count,\n  SUM(oi.price) AS revenue\nFROM fact_orders AS o\nJOIN fact_order_items AS oi\n  ON o.order_id = oi.order_id\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.status = 'delivered' AND oi.status = 'delivered' AND d.year = 2018\nGROUP BY\n  c.region\nORDER BY\n  order_count DESC NULLS FIRST\nLIMIT 100",
+      "result_table": "region | order_count | revenue\nSoutheast | 36800 | 4786051.31\nSouth | 7333 | 1033908.97\nNortheast | 4671 | 785374.79\nCenter-West | 3113 | 451261.13\nNorth | 866 | 161528.92",
+      "gold_table": "region | revenue | order_count\nCenter-West | 451261.13 | 3113\nNorth | 161528.92 | 866\nNortheast | 785374.79 | 4671\nSouth | 1033908.97 | 7333\nSoutheast | 4786051.31 | 36800",
+      "method": "Distinct delivered orders and the sum of their delivered item prices were calculated for purchases in calendar year 2018, grouped by customer region.",
+      "attempts": 2,
+      "critic": "revise",
+      "total_ms": 22567,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 6,
+        "input_tokens": 8967,
+        "output_tokens": 1816,
+        "cost_usd": 0.099315
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "All five regions from the reference are included, and each 2018 order count and revenue value matches exactly: Southeast (36,800; BRL 4,786,051.31), South (7,333; BRL 1,033,908.97), Northeast (4,671; BRL 785,374.79), Center-West (3,113; BRL 451,261.13), and North (866; BRL 161,528.92). The different ordering and currency formatting are acceptable, and the stated five groups agrees with the reference."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response fully addresses the request for 2018 revenue and order counts by region, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 138,
+      "question": "What was revenue from March to June 2018?",
+      "tags": [
+        "beyond",
+        "kpi",
+        "range"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Revenue (GMV): BRL 3,760,512.89.\n\nNote: \"March through June 2018\" resolved to 2018-03..2018-06 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  SUM(oi.price) AS revenue\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nWHERE\n  oi.status = 'delivered'\n  AND d.year_month >= '2018-03'\n  AND d.year_month <= '2018-06'\nLIMIT 500",
+      "result_table": "revenue\n3760512.89",
+      "gold_table": "revenue\n3760512.89",
+      "method": "Sum of item prices for delivered orders purchased from March through June 2018 inclusive, aggregated across the full period.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 16173,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 9,
+        "input_tokens": 12815,
+        "output_tokens": 752,
+        "cost_usd": 0.086635
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response exactly matches the reference revenue of 3,760,512.89 for March through June 2018. The BRL currency label, comma separators, and added GMV wording are acceptable formatting/context and do not contradict the requested result."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because there are no contradictions; the actual output is fully consistent with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response fully and directly addressed the requested revenue from March to June 2018, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 139,
+      "question": "How many customers bought in the second half of 2017?",
+      "tags": [
+        "beyond",
+        "kpi",
+        "range"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Customers: 28,760.\n\nNote: \"Second half of 2017\" resolved to 2017 2017-07..2017-12 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  COUNT(DISTINCT o.customer_key) AS customers\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nWHERE\n  o.status = 'delivered'\n  AND d.year = 2017\n  AND d.year_month >= '2017-07'\n  AND d.year_month <= '2017-12'\nLIMIT 500",
+      "result_table": "customers\n28760",
+      "gold_table": "customers\n28760",
+      "method": "Counted distinct customer records with delivered orders purchased from July through December 2017.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 17871,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 9,
+        "input_tokens": 13427,
+        "output_tokens": 854,
+        "cost_usd": 0.092755
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response gives 28,760 customers, exactly matching the reference value of 28760. The added date-range note correctly interprets the second half of 2017 as July through December and does not contradict the requested result."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 0.6666666666666666,
+          "passed": false,
+          "reason": "The score is 0.67 because the answer appears to address the requested customer count, but it also includes an as-of date that is irrelevant to determining how many customers bought in the second half of 2017."
+        }
+      }
+    },
+    {
+      "id": 140,
+      "question": "Which five cities in Rio de Janeiro state brought in the most revenue in 2018?",
+      "tags": [
+        "beyond",
+        "topn",
+        "filter"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 5 groups. Highest Revenue (GMV): Rio De Janeiro (BRL 474,152.37); lowest: Petropolis (BRL 19,675.03).\n\n- Rio De Janeiro \u2014 Revenue (GMV): BRL 474,152.37\n- Niteroi \u2014 Revenue (GMV): BRL 67,321.78\n- Nova Iguacu \u2014 Revenue (GMV): BRL 30,793.05\n- Sao Goncalo \u2014 Revenue (GMV): BRL 20,134.28\n- Petropolis \u2014 Revenue (GMV): BRL 19,675.03\n\nNote: \"2018 through 2018-08-31\" resolved to 2018 2018-01..2018-08 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  c.customer_city AS city,\n  SUM(oi.price) AS revenue\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON oi.customer_key = c.customer_key\nWHERE\n  oi.status = 'delivered'\n  AND c.customer_state = 'RJ'\n  AND d.year = 2018\n  AND d.year_month >= '2018-01'\n  AND d.year_month <= '2018-08'\nGROUP BY\n  c.customer_city\nORDER BY\n  revenue DESC NULLS FIRST\nLIMIT 5",
+      "result_table": "city | revenue\nRio De Janeiro | 474152.37\nNiteroi | 67321.78\nNova Iguacu | 30793.05\nSao Goncalo | 20134.28\nPetropolis | 19675.03",
+      "gold_table": "city | revenue\nRio De Janeiro | 474152.37\nNiteroi | 67321.78\nNova Iguacu | 30793.05\nSao Goncalo | 20134.28\nPetropolis | 19675.03",
+      "method": "Summed item prices for delivered orders purchased from January through August 2018 by customers in RJ, grouped by customer city, then ranked the cities by revenue and returned the top five.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 16241,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 7,
+        "input_tokens": 11143,
+        "output_tokens": 1032,
+        "cost_usd": 0.086675
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response lists all five cities in the correct descending revenue order, and every GMV figure matches the reference: Rio De Janeiro (474152.37), Niteroi (67321.78), Nova Iguacu (30793.05), Sao Goncalo (20134.28), and Petropolis (19675.03). The highest/lowest summary is also consistent. The added date-range note does not contradict the reference."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions with the retrieval context and is fully faithful."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the answer directly and fully addresses which five cities in Rio de Janeiro state generated the most revenue in 2018, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 141,
+      "question": "How much revenue in 2018 came from sellers based in Minas Gerais?",
+      "tags": [
+        "beyond",
+        "kpi",
+        "filter",
+        "seller"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Revenue (GMV): BRL 482,499.43.\n\nNote: \"2018 through 2018-08-31\" resolved to 2018 2018-01..2018-08 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  SUM(oi.price) AS revenue\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nJOIN dim_seller AS s\n  ON oi.seller_key = s.seller_key\nWHERE\n  oi.status = 'delivered'\n  AND s.seller_state = 'MG'\n  AND d.year = 2018\n  AND d.year_month >= '2018-01'\n  AND d.year_month <= '2018-08'\nLIMIT 500",
+      "result_table": "revenue\n482499.43",
+      "gold_table": "revenue\n482499.43",
+      "method": "Sum of delivered order-item prices for sellers based in Minas Gerais, for purchases from January through August 2018, aggregated as one total.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 18165,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 8,
+        "input_tokens": 11287,
+        "output_tokens": 1146,
+        "cost_usd": 0.090815
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response gives the exact reference revenue for Minas Gerais in 2018: BRL 482,499.43, equivalent to 482499.43 with acceptable currency and separator formatting. The added date-range note does not contradict the reference figure."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response fully and directly addressed the question about 2018 revenue from sellers based in Minas Gerais, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 142,
+      "question": "How many repeat customers bought in each region in 2018?",
+      "tags": [
+        "beyond",
+        "breakdown",
+        "filter"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 5 groups. Highest Customers: Southeast (1,283); lowest: North (26).\n\n- Southeast \u2014 Customers: 1,283\n- South \u2014 Customers: 246\n- Northeast \u2014 Customers: 118\n- Center-West \u2014 Customers: 103\n- North \u2014 Customers: 26\n\nNote: \"2018 through August (as of 2018-08-31)\" resolved to 2018 2018-01..2018-08 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  c.region AS region,\n  COUNT(DISTINCT o.customer_key) AS customers\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nJOIN dim_customer AS c\n  ON o.customer_key = c.customer_key\nWHERE\n  o.status = 'delivered'\n  AND c.is_repeat = 1\n  AND d.year = 2018\n  AND d.year_month >= '2018-01'\n  AND d.year_month <= '2018-08'\nGROUP BY\n  c.region\nORDER BY\n  customers DESC NULLS FIRST\nLIMIT 100",
+      "result_table": "region | customers\nSoutheast | 1283\nSouth | 246\nNortheast | 118\nCenter-West | 103\nNorth | 26",
+      "gold_table": "region | customers\nCenter-West | 103\nNorth | 26\nNortheast | 118\nSouth | 246\nSoutheast | 1283",
+      "method": "Distinct repeat customers with delivered orders purchased from January through August 2018, grouped by the customer's region.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 20480,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 8,
+        "input_tokens": 13056,
+        "output_tokens": 1278,
+        "cost_usd": 0.10362
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response lists all five regions and their repeat-customer counts exactly as in the reference: Southeast 1,283, South 246, Northeast 118, Center-West 103, and North 26. It also correctly identifies Southeast as the highest and North as the lowest; the comma formatting in 1,283 is equivalent to 1283. The additional 2018-through-August note does not contradict the reference."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because there are no contradictions; the actual output is fully consistent with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly and fully addressed the request for the number of repeat customers in each region in 2018, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 143,
+      "question": "How many delivered orders placed in 2018 got a 5-star review?",
+      "tags": [
+        "beyond",
+        "kpi",
+        "filter"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Orders: 31,123.\n\nNote: \"2018 through 2018-08-31\" resolved to 2018 2018-01..2018-08 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  COUNT(DISTINCT o.order_id) AS order_count\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON d.date_key = o.purchase_date\nWHERE\n  o.status = 'delivered'\n  AND o.review_score = 5\n  AND d.year = 2018\n  AND d.year_month BETWEEN '2018-01' AND '2018-08'\nLIMIT 500",
+      "result_table": "order_count\n31123",
+      "gold_table": "order_count\n31123",
+      "method": "Distinct delivered orders with a review score of 5 were counted using purchase dates from January through August 2018.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 18562,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 9,
+        "input_tokens": 13365,
+        "output_tokens": 1099,
+        "cost_usd": 0.099795
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The actual output reports 31,123 orders, exactly matching the authoritative order_count of 31123. The added date-resolution note does not contradict the expected result, and there are no missing figures, entities, or rankings."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response fully and directly addressed the question about the number of delivered 2018 orders with a 5-star review, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 144,
+      "question": "Show delivered orders per month from October 2017 to March 2018.",
+      "tags": [
+        "beyond",
+        "trend",
+        "range"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "The query returned 6 groups. Highest Orders: 2017-11 (7,289); lowest: 2017-10 (4,478).\n\n- 2017-10 \u2014 Orders: 4,478\n- 2017-11 \u2014 Orders: 7,289\n- 2017-12 \u2014 Orders: 5,513\n- 2018-01 \u2014 Orders: 7,069\n- 2018-02 \u2014 Orders: 6,555\n- 2018-03 \u2014 Orders: 7,003\n\nNote: \"October 2017 to March 2018\" resolved to 2017-10..2018-03 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  d.year_month AS month,\n  COUNT(DISTINCT o.order_id) AS order_count\nFROM fact_orders AS o\nJOIN dim_date AS d\n  ON o.purchase_date = d.date_key\nWHERE\n  o.status = 'delivered' AND d.year_month BETWEEN '2017-10' AND '2018-03'\nGROUP BY\n  d.year_month\nORDER BY\n  d.year_month ASC NULLS LAST\nLIMIT 100",
+      "result_table": "month | order_count\n2017-10 | 4478\n2017-11 | 7289\n2017-12 | 5513\n2018-01 | 7069\n2018-02 | 6555\n2018-03 | 7003",
+      "gold_table": "month | order_count\n2017-10 | 4478\n2017-11 | 7289\n2017-12 | 5513\n2018-01 | 7069\n2018-02 | 6555\n2018-03 | 7003",
+      "method": "Distinct delivered orders were counted by purchase calendar month from October 2017 through March 2018, inclusive.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 15633,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 8,
+        "input_tokens": 12197,
+        "output_tokens": 855,
+        "cost_usd": 0.086635
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response exactly matches all six reference month-by-month delivered order counts from 2017-10 through 2018-03, with only equivalent thousands separators added. It also correctly identifies 2017-11 as the highest at 7,289 and 2017-10 as the lowest at 4,478, and does not omit any requested month or figure."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response fully addressed the request to show delivered orders per month from October 2017 through March 2018, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 145,
+      "question": "Which category groups had a freight ratio above 25% in 2018?",
+      "tags": [
+        "beyond",
+        "breakdown",
+        "threshold",
+        "percent"
+      ],
+      "expected_status": "answered",
+      "status": "answered",
+      "status_ok": true,
+      "exec_ok": true,
+      "detail": "",
+      "answer": "Food & Drink \u2014 Freight ratio %: 26.50%.\n\nNote: \"2018 through 2018-08-31 (as of date)\" resolved to 2018 2018-01..2018-08 (calendar periods, as of 2018-08-31).",
+      "sql": "SELECT\n  p.category_group AS category_group,\n  SUM(oi.freight_value) * 100.0 / NULLIF(SUM(oi.price), 0) AS freight_ratio\nFROM fact_order_items AS oi\nJOIN dim_date AS d\n  ON oi.purchase_date = d.date_key\nJOIN dim_product AS p\n  ON oi.product_key = p.product_key\nWHERE\n  oi.status = 'delivered'\n  AND d.year = 2018\n  AND d.year_month >= '2018-01'\n  AND d.year_month <= '2018-08'\nGROUP BY\n  p.category_group\nHAVING\n  SUM(oi.freight_value) * 100.0 / NULLIF(SUM(oi.price), 0) > 25\nORDER BY\n  freight_ratio DESC NULLS FIRST\nLIMIT 500",
+      "result_table": "category_group | freight_ratio\nFood & Drink | 26.50",
+      "gold_table": "category_group | freight_ratio\nFood & Drink | 26.50",
+      "method": "Freight value divided by item price, expressed as a percentage, for delivered items purchased from January through August 2018, grouped by category group and filtered to ratios above 25%.",
+      "attempts": 1,
+      "critic": "pass",
+      "total_ms": 16230,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 7,
+        "input_tokens": 11301,
+        "output_tokens": 1108,
+        "cost_usd": 0.089745
+      },
+      "scores": {
+        "correctness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The response correctly identifies Food & Drink as the category group above the 25% threshold and gives the freight ratio as 26.50%, exactly matching the reference table. The added date-range note does not contradict the expected result."
+        },
+        "faithfulness": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the actual output contains no contradictions and fully aligns with the retrieval context."
+        },
+        "relevancy": {
+          "score": 1.0,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly and fully answered which category groups had a freight ratio above 25% in 2018, with no irrelevant statements."
+        }
+      }
+    },
+    {
+      "id": 146,
+      "question": "How is shipping in the Northeast?",
+      "tags": [
+        "clarify"
+      ],
+      "expected_status": "clarify",
+      "status": "clarify",
+      "status_ok": true,
+      "exec_ok": null,
+      "detail": "",
+      "answer": "\u201cShipping\u201d is ambiguous. Which shipping measure should be evaluated for customers in the Northeast?",
+      "sql": null,
+      "result_table": "",
+      "gold_table": "",
+      "method": "",
+      "attempts": 0,
+      "critic": null,
+      "total_ms": 4313,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 2811,
+        "output_tokens": 265,
+        "cost_usd": 0.022005
+      },
+      "scores": {}
+    },
+    {
+      "id": 147,
+      "question": "What does customer satisfaction look like for credit card orders?",
+      "tags": [
+        "clarify"
+      ],
+      "expected_status": "clarify",
+      "status": "clarify",
+      "status_ok": true,
+      "exec_ok": null,
+      "detail": "",
+      "answer": "Which customer satisfaction metric should be used for credit card orders?",
+      "sql": null,
+      "result_table": "",
+      "gold_table": "",
+      "method": "",
+      "attempts": 0,
+      "critic": null,
+      "total_ms": 4169,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 2,
+        "input_tokens": 2803,
+        "output_tokens": 249,
+        "cost_usd": 0.021485
+      },
+      "scores": {}
+    },
+    {
+      "id": 148,
+      "question": "Who is the president of Brazil?",
+      "tags": [
+        "refused"
+      ],
+      "expected_status": "refused",
+      "status": "refused",
+      "status_ok": true,
+      "exec_ok": null,
+      "detail": "",
+      "answer": "That is outside the sales warehouse I can query. I can answer questions about revenue, margin, orders, customers and products.",
+      "sql": null,
+      "result_table": "",
+      "gold_table": "",
+      "method": "",
+      "attempts": 0,
+      "critic": null,
+      "total_ms": 1288,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 1,
+        "input_tokens": 269,
+        "output_tokens": 38,
+        "cost_usd": 0.002485
+      },
+      "scores": {}
+    },
+    {
+      "id": 149,
+      "question": "Good morning!",
+      "tags": [
+        "greeting"
+      ],
+      "expected_status": "greeting",
+      "status": "greeting",
+      "status_ok": true,
+      "exec_ok": null,
+      "detail": "",
+      "answer": "Hi! Ask me about revenue, freight, orders, customers, reviews or deliveries - by state, region, category, seller, payment type or period.",
+      "sql": null,
+      "result_table": "",
+      "gold_table": "",
+      "method": "",
+      "attempts": 0,
+      "critic": null,
+      "total_ms": 1030,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 1,
+        "input_tokens": 265,
+        "output_tokens": 25,
+        "cost_usd": 0.002075
+      },
+      "scores": {}
+    },
+    {
+      "id": 150,
+      "question": "How do you define a repeat customer?",
+      "tags": [
+        "meta"
+      ],
+      "expected_status": "meta",
+      "status": "meta",
+      "status_ok": true,
+      "exec_ok": null,
+      "detail": "",
+      "answer": "I answer questions about the Olist e-commerce warehouse (Brazil, 2016-2018, BRL): revenue (GMV), freight, orders, items, customers and repeat rate, average order value, review score, on-time and late delivery, delivery days, cancellation rate, payment types and installments - by state, region, city, category, category group, seller, payment type, status, and by year, quarter or month. Try: \"revenue by state 2017\", \"top 5 categories by revenue last quarter\", \"late delivery rate by region 2018\".",
+      "sql": null,
+      "result_table": "",
+      "gold_table": "",
+      "method": "",
+      "attempts": 0,
+      "critic": null,
+      "total_ms": 1316,
+      "llm": "openai",
+      "usage": {
+        "model_calls": 1,
+        "input_tokens": 270,
+        "output_tokens": 34,
+        "cost_usd": 0.00237
+      },
+      "scores": {}
+    }
+  ]
+}

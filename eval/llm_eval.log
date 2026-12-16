@@ -1,0 +1,187 @@
+
+
+
+[PASS] #101 freight ratio last month  (answered, 3922ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #102 active sellers last month  (answered, 4136ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #103 low review rate last year  (answered, 3650ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #104 freight revenue by region 2018 Q1  (answered, 6869ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #105 orders by category group 2017 Q4  (answered, 9795ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #106 average order value by weekday this year  (answered, 6701ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #107 payment value by state last month  (answered, 7052ms)  correctness=0.50 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #108 average review score by state March 2018  (answered, 13409ms)  correctness=0.40 faithfulness=1.00 relevancy=0.89
+
+
+
+[PASS] #109 top 3 products by revenue last month  (answered, 4079ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #110 bottom 5 category groups by orders placed  (answered, 5558ms)  correctness=1.00 faithfulness=1.00 relevancy=0.75
+
+
+
+[PASS] #111 top 10 states by average installments  (answered, 4368ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #112 average delivery days by quarter 2018 in the Center-West  (answered, 5614ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #113 cancellation rate by quarter for repeat customers  (answered, 5260ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #114 items sold by customer type 2018 Q2 year over year  (answered, 5652ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #115 repeat customer rate by payment type 2018 Q2 quarter over quarter  (answered, 5438ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #116 How many orders did repeat customers place in 2017, counting every status?  (answered, 14823ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #117 Of the orders repeat customers placed last month, what percentage was delivered late?  (answered, 18244ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #118 On average, how many items are in an order from customers in Mato Grosso?  (answered, 15139ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #119 For orders placed last month, what share of customers were repeat buyers on each day of the week?  (answered, 21912ms)  correctness=0.90 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #120 How much freight did we charge last month for each payment method?  (answered, 15635ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #121 How long did deliveries take on average in each state for orders placed last month?  (answered, 17865ms)  correctness=0.30 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #122 In the first quarter of 2018, what was the average number of installments by day of the week?  (answered, 16847ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #123 How many distinct customers bought with each payment type last month?  (answered, 17145ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #124 Which category groups had the most orders last quarter? Show the top ten.  (answered, 18375ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #125 Which ten sellers had the highest freight as a share of their revenue in the fourth quarter of 2017?  (answered, 17197ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #126 Which three states had the highest share of 1- and 2-star reviews in 2017?  (answered, 13002ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #127 Month by month in 2018, how many sellers sold to customers in SP?  (answered, 16833ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #128 How did the average order value of debit card orders move month by month in 2018?  (answered, 18013ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[FAIL] #129 Compare 2018 revenue with 2017 for each category group.  (answered, 7267ms)  correctness=0.40 faithfulness=1.00 relevancy=0.09  - missing columns ['current_period', 'previous_period']
+
+
+
+[FAIL] #130 How did total payments in Q2 2018 compare with Q1 2018 for repeat and one-time customers?  (answered, 5103ms)  correctness=0.00 faithfulness=1.00 relevancy=1.00  - missing columns ['current_period', 'previous_period']
+
+
+
+[PASS] #131 How much revenue came from credit card orders in the Southeast in 2018?  (answered, 19119ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #132 How many delivered orders did customers in SP or RJ place in 2017?  (answered, 13815ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #133 What was the average review score for orders placed in 2018, excluding São Paulo state?  (answered, 16705ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #134 Which states had more than 2,000 delivered orders in 2018?  (answered, 17668ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #135 What is the average order value by state, counting only states with at least 1,000 delivered orders?  (answered, 36897ms)  correctness=0.40 faithfulness=1.00 relevancy=0.86
+
+
+
+[PASS] #136 Show average delivery days and the late delivery rate by region for 2018.  (answered, 15526ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #137 Give me revenue and the number of orders by region for 2018.  (answered, 22567ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #138 What was revenue from March to June 2018?  (answered, 16173ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #139 How many customers bought in the second half of 2017?  (answered, 17871ms)  correctness=1.00 faithfulness=1.00 relevancy=0.67
+
+
+
+[PASS] #140 Which five cities in Rio de Janeiro state brought in the most revenue in 2018?  (answered, 16241ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #141 How much revenue in 2018 came from sellers based in Minas Gerais?  (answered, 18165ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #142 How many repeat customers bought in each region in 2018?  (answered, 20480ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #143 How many delivered orders placed in 2018 got a 5-star review?  (answered, 18562ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #144 Show delivered orders per month from October 2017 to March 2018.  (answered, 15633ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+
+
+
+[PASS] #145 Which category groups had a freight ratio above 25% in 2018?  (answered, 16230ms)  correctness=1.00 faithfulness=1.00 relevancy=1.00
+[PASS] #146 How is shipping in the Northeast?  (clarify, 4313ms)
+[PASS] #147 What does customer satisfaction look like for credit card orders?  (clarify, 4169ms)
+[PASS] #148 Who is the president of Brazil?  (refused, 1288ms)
+[PASS] #149 Good morning!  (greeting, 1030ms)
+[PASS] #150 How do you define a repeat customer?  (meta, 1316ms)
+
+execution accuracy 95.6% on 45 | correctness 0.91 | faithfulness 1.00 | relevancy 0.96 | p50 15.0s p95 21.3s | report -> /home/runner/work/bicopilot/bicopilot/eval/llm_report.md

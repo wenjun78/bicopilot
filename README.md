@@ -35,8 +35,8 @@ the model) and with **Postgres + pgvector / Milvus + Redis + an LLM** for the re
 
 For background, architecture, a step-by-step request walkthrough, explanations of the terms (RAG, LangGraph,
 RRF, ReAct, A2A), engineering decisions, evaluation evidence, limitations and interview questions, see
-**[PROJECT_CASE_STUDY.md](PROJECT_CASE_STUDY.md)**. Deterministic evaluation results are a floor for the model
-path, not measured LLM accuracy, and nothing here is a claim of business impact.
+**[PROJECT_CASE_STUDY.md](PROJECT_CASE_STUDY.md)**. The [held-out evaluation](#held-out-questions) compares
+the compiler alone (22/45) with the full assistant (43/45) on queries with reference SQL.
 
 ## What is in the box
 
@@ -46,7 +46,7 @@ path, not measured LLM accuracy, and nothing here is a claim of business impact.
 | Semantic layer | `semantic/metrics.yaml`, `semantic/glossary.md` | 19 governed metrics (GMV, freight ratio, AOV, basket size, customers, repeat rate, review score, low-review rate, on-time / late delivery, delivery days, cancellation rate, installments...), 17 dimensions with aliases and allowed values, 8 business rules, ambiguity map, two base tables with ordered joins |
 | Data dictionary | `semantic/dictionary.yaml`, `src/bicopilot/dictionary.py` | Business description of every column + live profile (rows, distinct, null %, min/max, top values) + which metrics use it; served at `/dictionary`, shown in the UI, chunked into retrieval, and used to answer "which column tells me if an order was late?" |
 | Field mapping | `src/bicopilot/semantic.py` | Phrase -> metric/dimension id, filter values (state codes need a cue, review scores need the word), calendar and relative time against an as-of date, top-N with "worst" following bad-is-high metrics, YoY/QoQ; ambiguous phrases ("delivery", "performance") become a clarifying question |
-| Deterministic compiler | same | Plan -> SQL from the YAML alone, choosing the base table and pivoting order-grain metrics to item grain for product/seller slices. The LLM refines it; without an LLM it *is* the answer |
+| Deterministic compiler | same | Builds SQL from the YAML definitions and selects the appropriate table and joins. Fully resolved plans keep the compiled SQL. For more complex requests the model can write SQL. |
 | Hybrid RAG + rerank | `src/bicopilot/retrieval.py`, `rerank.py` | BM25 + embeddings fused with RRF over glossary, metric/dimension cards and dictionary chunks, plus structured hits; reranked (LLM, flashrank cross-encoder or lexical). Vector store: memory, pgvector or Milvus |
 | Multi-agent graph | `src/bicopilot/agents/` | Supervisor + planner / SQL / analyst sub-graphs on one shared state. Plan-and-Execute; ReAct with bound tools (`describe_table`, `sample_values`, `validate_sql`) and a repair loop; Reflection critic |
 | SQL guard + executor | `src/bicopilot/sqlguard.py`, `db.py` | sqlglot parse, single SELECT, table allowlist, LIMIT, dialect transpile (SQLite, Postgres, MySQL, T-SQL, Snowflake); read-only run with timeout and row cap |
@@ -59,12 +59,12 @@ path, not measured LLM accuracy, and nothing here is a claim of business impact.
 | How it was calculated | `semantic.method_detail`, analyst `method` | Every answer carries the analyst's one-line method plus the layer's definition, formula, mandatory filters, resolved period, grouping and filters |
 | Fast path | `agents/planner.py`, `agents/sql_agent.py` | A question the layer fully explains skips the model for routing, planning, exploration, SQL and rerank; the model interprets and criticises only: two model calls, where the full agent path took 7 to 11 (8.2 on average over the 27 [held-out questions](#held-out-questions) that went down it in run 7). One live trace took 14.3 s, before the last two calls were removed, against 30-40 s for the full path; not re-measured since |
 | UI | `web/` | React + Vite + Recharts, designed for external users: Chat (statement, method, chart, table, SQL, trace, downloads, open-in-console, paste/drop attachments), SQL console (aligned schema browser, history, explain, downloads), Data dictionary (join map, profiles, data-quality notes, search), analyst/viewer switch, light and dark, phone to desktop |
-| Eval | `eval/` | 60 questions with hand-written gold SQL over the real data; execution accuracy by tag -> `eval/report.md`. 50 more that the compiler was not built against ([held out](#held-out-questions), `eval/holdout.jsonl`) -> `eval/holdout_report.md` |
+| Eval | `eval/` | The [development set](eval/questions.jsonl) has 60 questions, 50 with reference SQL. The [held-out set](#held-out-questions) has 50 questions, 45 with reference SQL. Status accuracy covers every question. Execution accuracy compares result sets only where reference SQL exists. |
 | LLM eval | `eval/llm_eval.py`, `evaluation.py` | The same questions through the real model: execution accuracy plus answer correctness, faithfulness and relevancy judged with DeepEval, with latency, tokens and cost -> `eval/llm_report.md`. Needs a key; two full runs on the development questions and one on the held-out questions are published, [below](#evaluate-trace-and-measure-the-model-path) |
 | Grounded answers | `agents/grounded.py` | The figures, group names, extremes and chart of an answer are rendered from the returned rows with the metric's own units; the model's prose is not presented as fact. SQL compiled from a fully resolved plan is final: the critic can send model-written SQL back for repair, not the compiler's |
 | Usage, latency, cost | `usage.py`, `perf.py` | Every question records its model calls, tokens and (once a price is set) cost. `python -m bicopilot.perf` and `/admin/api/performance` report p50/p95 latency, tokens and cost per question by answer path |
 | Tracing | `tracing.py`, `deploy/langfuse/` | Optional Langfuse: one trace per question, agent steps as spans, model calls as generations. Off unless the keys are set. `deploy/langfuse/` runs Langfuse itself with Docker Compose; CI starts it on every push, asks questions with tracing on and reads each trace back through Langfuse's API, step for step ([details](deploy/langfuse/README.md)) |
-| Kubernetes | `deploy/k8s/` | Two API replicas behind a Service with one shared Redis cache: probes on `/healthz`, a rolling update that never drops below two ready pods, non-root pods, a disruption budget. CI applies the manifests to a kind cluster on every push and checks that the replicas share the cache and that a rolling restart loses no request ([details](deploy/k8s/README.md)) |
+| Kubernetes | `deploy/k8s/` | Two API replicas share one Redis cache. CI checks that a reply generated by one replica is a cache hit on the other, then sends [health checks](deploy/k8s/checks/probe-pod.yaml) through the Service during a rolling restart. [Test details](deploy/k8s/README.md) |
 | Model lab | `experiments/olist-model-lab/` | A side experiment, not part of the application: LoRA and QLoRA adapters (rank 4, 0.05% of the weights) teach a 0.5B open model to write this warehouse's SQL on a CPU runner, and the merged LoRA checkpoint is served through vLLM. Model-written SQL returned the right rows on 5 and 7 of 12 benchmark questions after training, from 0 and 1 before; [below](#model-lab-lora-qlora-and-vllm) |
 | Tests | `tests/` | 103 tests: resolver, compiler, guard, tools, rerankers, Milvus store, cache, limits, fallback, console, masking, exports, attachments, admin analytics, graph, API, A2A, usage, latency report, tracing, evaluation, report redaction, grounded answers (a stand-in model that invents figures and insists on rewriting SQL). CI runs SQLite + Milvus Lite, Postgres + pgvector + Redis, and the DeepEval and Langfuse adapters; separate jobs check the Kubernetes manifests and the self-hosted Langfuse, and the model lab's six unit tests run as a step of their own |
 
@@ -104,14 +104,16 @@ python eval/export_demo.py   # pre-compute the static demo bundle (web/public/de
 
 ## Evaluate, trace and measure the model path
 
-`make eval` proves the compiler. The three tools below measure the model path. Two full runs on the development
-questions are published, and one on [held-out questions](#held-out-questions).
-Both used `gpt-5.6-sol` at reasoning effort `low`, judged by the same model, on a GitHub Actions runner against
-the SQLite warehouse, with the same questions, gold SQL and scoring:
-[LLM evaluation run 4](https://github.com/wenjun78/bicopilot/actions/runs/48918388804) (12 December 2026) and
-[run 6](https://github.com/wenjun78/bicopilot/actions/runs/49116234642) (13 December 2026, after the change
-described under the table). The report in [`eval/llm_report.md`](eval/llm_report.md) is run 6's; each run's
-per-question data and log are on its branch, `llm-eval-report/4` and `llm-eval-report/6`.
+`make eval` tests the compiler on 60 development questions. The evaluator checks the response status
+for all 60 and compares result sets for the 50 with reference SQL. The [held-out evaluation](#held-out-questions)
+uses a separate set of 50 questions, 45 with reference SQL.
+
+The two development runs below used the same questions, reference SQL and scoring. Both ran on GitHub Actions
+with SQLite and `gpt-5.6-sol` at reasoning effort `low`. The same model judged the answers.
+[Run 4](https://github.com/wenjun78/bicopilot/actions/runs/48918388804) on 12 December 2026 used the original
+workflow. [Run 6](https://github.com/wenjun78/bicopilot/actions/runs/49116234642) on 13 December followed the
+changes described below. The [run 4 report](https://github.com/wenjun78/bicopilot/blob/llm-eval-report/4/eval/llm_report.md)
+and [run 6 report](eval/llm_report.md) give the cost estimates to four decimal places.
 
 | Measure | Run 4 | Run 6 |
 |---|---|---|
@@ -122,7 +124,12 @@ per-question data and log are on its branch, `llm-eval-report/4` and `llm-eval-r
 | Answer relevancy | 0.94 mean; 96% at 0.70 or above | 0.99 mean; 100% at 0.70 or above |
 | Questions that needed a repair loop | 17 | 0 |
 | Latency per question | p50 5.8 s, p95 16.9 s | p50 4.5 s, p95 7.4 s |
-| Model cost per question, at $5 in / $30 out per million tokens | $0.031: 2.7 calls, 2,661 tokens in, 595 out | $0.018: 1.9 calls, 1,714 tokens in, 302 out |
+| Estimated model cost per question | US$0.0312 | US$0.0176 |
+| Mean model calls and tokens per question | 2.7 calls, 2,661 tokens in, 595 out | 1.9 calls, 1,714 tokens in, 302 out |
+
+Across the same 60 development questions, p95 latency fell **56%** (16.9 to 7.4 seconds) and estimated
+model cost per question fell **43.6%** (`(0.0312 − 0.0176) / 0.0312 × 100`). Both reports price one million
+input tokens at US$5 and one million output tokens at US$30, before any cached-input discounts.
 
 What changed between the runs. In run 4 all six execution misses came after a repair loop: the critic asked for
 a revision of SQL the compiler had produced, and the model's rewrite returned a time series newest-first (four
@@ -133,15 +140,15 @@ answer are now rendered from the returned rows (`agents/grounded.py`) instead of
 prose, which is what moved answer correctness: in run 4 a prose summary of a 27-row table scored low even when
 the table beside it matched the gold rows.
 
-How to read the 100%. All 50 gold-SQL questions resolve on the fast path, so in run 6 their SQL is the
-compiler's, and the compiler is developed against these same questions (`make eval`). The figure shows that the
-model path no longer damages a correct query. It does not measure the model writing SQL; the held-out questions
-below do. Latency is a CI runner's, not the live service's.
+All 50 development questions with reference SQL took the fast path in run 6. The compiler generated the SQL
+for each one. The 50/50 result shows that the assistant preserved those queries after the change.
+The [held-out run](#held-out-questions) also tested questions where the model wrote SQL.
+Timing and estimated cost cover all 60 development questions on the CI runner.
 
 ### Held-out questions
 
-The 60 questions above are the ones the compiler was built against. `eval/holdout.jsonl` has 50 more (45 with gold
-SQL) that it was not:
+The [50 held-out questions](eval/holdout.jsonl) all count towards status accuracy.
+The first three groups below have reference SQL and account for all 45 execution comparisons.
 
 - **15 drawn** with a fixed seed from the semantic layer's metrics, dimensions, filters and periods, in the
   development set's mix of shapes and in the layer's own vocabulary. `eval/holdout_draw.py` makes the draw and
@@ -167,7 +174,7 @@ Questions and gold SQL were committed (`077f190`) before the compiler or a model
 | Faithfulness to the returned rows | | 1.00 mean; 100% at 0.70 or above |
 | Answer relevancy | | 0.96 mean; 96% at 0.70 or above |
 | Latency per question | about 0.1 s | p50 15.0 s, p95 21.3 s |
-| Model cost per question, at $5 in / $30 out per million tokens | no model call | $0.063: 5.5 calls, 7,875 tokens in, 785 out |
+| Estimated model cost per question at the same token prices | No model call | US$0.0629 (5.5 calls, 7,875 tokens in, 785 out) |
 
 Run 7 is LLM evaluation run 7 of 16 December 2026 (UTC): `gpt-5.6-sol` at reasoning effort `low`, judged by the
 same model, on a GitHub Actions runner at commit `768e810`. Its report is
@@ -193,8 +200,8 @@ being held out, so it would move to the development set and be replaced.
 Four answers with the right result set were judged below 0.70 for correctness: the text lists five rows of a 27-row
 or 12-row result and points to the table, and the judge reads only the text.
 
-How far to trust it. It is one run of 45 questions: 43 of 45 is consistent with a true rate anywhere from about 85%
-to 99% (95% Wilson interval), and 22 of 45 with 35% to 63%. Latency is a CI runner's, not the live service's.
+The 45 execution comparisons come from a single held-out run. Approximate 95% Wilson intervals are 85% to 99%
+for 43 of 45 and 35% to 63% for 22 of 45. The CI runner measured latency and cost across all 50 prompts.
 
 CI runs the compiler on these questions on every pull request and every push to `main`, and gates nothing on the
 score. It fails only when a question's recorded outcome changes, in either direction (`eval/holdout_pin.json`), so
@@ -202,10 +209,10 @@ a held-out question can be neither quietly fixed nor quietly broken. `make holdo
 `python eval/llm_eval.py --questions eval/holdout.jsonl` (or the `questions` input of the LLM evaluation workflow)
 repeats the model-path run.
 
-**Judged evaluation.** `eval/llm_eval.py` sends the 60 questions through the configured model, compares each
-result set with the gold SQL, and has a judge model score the answer text with
-[DeepEval](https://github.com/confident-ai/deepeval): answer correctness against the gold rows (G-Eval),
-faithfulness to the rows the copilot returned, and answer relevancy.
+**Judged evaluation.** By default, `eval/llm_eval.py` checks response status on all 60 development questions.
+For the 50 with reference SQL it compares result sets and uses [DeepEval](https://github.com/confident-ai/deepeval)
+to judge answer correctness against the reference rows, faithfulness to the rows the copilot returned,
+and answer relevancy.
 
 ```bash
 pip install -e ".[eval]"
@@ -262,9 +269,9 @@ traced.
 
 ## Model lab: LoRA, QLoRA and vLLM
 
-A side experiment in [`experiments/olist-model-lab/`](experiments/olist-model-lab/README.md), separate from the
-application. The evaluation above cannot say whether a model can write this warehouse's SQL, because on those
-questions the compiler writes it. The lab asks that directly, with a small open model it fine-tunes itself:
+The [model lab](experiments/olist-model-lab/README.md) tests a small model separately from the application.
+In development run 6, the compiler wrote all 50 queries. The lab measures how often the fine-tuned model
+can generate SQL that returns the right rows. It uses
 `Qwen2.5-Coder-0.5B-Instruct`, rank-4 LoRA adapters (270,336 trainable parameters, 0.0547% of the model), once
 on the FP32 model and once on the 4-bit NF4 model (QLoRA), on a CPU runner. Every query the model writes goes
 through the SQL guard, runs on the warehouse and is compared with the reference rows.
@@ -350,11 +357,10 @@ critic's verdict.
 - **Masking is three layers, not one.** A viewer's SQL has masked columns replaced on the AST before it runs, the
   rows are post-filtered after, and the prompts tell the agents not to describe them. The console and the chat
   share all three.
-- **The deterministic path is the test oracle.** 60 questions have hand-written gold SQL; the eval compares
-  *result sets*. The repository reports 100% deterministic execution accuracy on its 50 gold-SQL cases; real-model
-  accuracy is a separate run (`eval/llm_eval.py`): 88% on the same 50 in run 4 and 100% in run 6, once compiled
-  SQL was protected from the critic's rewrites. On 45 [held-out questions](#held-out-questions) the compiler alone
-  scores 49% and the model path 96% (run 7).
+- **Score the returned rows.** The compiler matched all 50 reference results among 60 development questions.
+  The full assistant matched 44 of 50 in run 4 and 50 of 50 in run 6 after the critic stopped rewriting compiled SQL.
+  Of the 50 [held-out questions](#held-out-questions), 45 had reference SQL. The compiler matched 22 of 45 (49%)
+  and the assistant matched 43 of 45 (96%) in run 7.
 - **A2A as a first-class surface.** `reporting_agent.py` has no database access; it only has the Agent Card.
 
 ## Deploy
@@ -373,24 +379,27 @@ Public-exposure controls set by
 the blueprint: 6 questions/minute and 25/day per visitor (hashed IP), 300 model-backed answers/day site-wide,
 `/runs` behind `ADMIN_TOKEN`.
 
-**On Kubernetes.** `kubectl apply -k deploy/k8s` runs the same image as two replicas behind a Service, with a
-Redis they share for the answer cache. The CI job `k8s` does exactly that on a kind cluster for every push and
-then runs `deploy/k8s/check.sh`: both replicas ready, an answer computed by one served from the cache by the
-other, and no failed request while a rolling restart replaces both. It is a test cluster on the runner, not a
-production deployment; [deploy/k8s/README.md](deploy/k8s/README.md) explains each setting and the limits.
+**Kubernetes restart test.** The [CI check](deploy/k8s/check.sh) starts two API replicas in a temporary kind cluster.
+It uses two `/chat` requests to confirm that both replicas share a Redis cache. A separate client calls
+[`/healthz`](deploy/k8s/checks/probe-pod.yaml) before, during and after the rolling restart. In the
+[17 December 2026 run](https://github.com/wenjun78/bicopilot/actions/runs/50082100533/job/154405357602),
+all **558 health checks** returned HTTP 200. The count covers endpoint availability during this test.
+See [the Kubernetes notes](deploy/k8s/README.md) for the setup and limits.
 
 **Deploying on push**: `.github/workflows/deploy.yml` calls the service's private Deploy Hook on every push to `main`
 once the `RENDER_DEPLOY_HOOK` repository secret is set (Render → service → Settings → Deploy Hook). Without the
 secret it logs a warning and does nothing.
 
-**Knowing which revision is live**: `/healthz` carries a `commit` field, the Git commit the running instance was
-deployed from (Render's `RENDER_GIT_COMMIT`; `null` anywhere that variable is not set). It is the only deployment
-detail in the body, and only a commit hash is ever repeated there. After the hook, the same workflow waits until
-the live site reports the pushed commit, or a later one that contains it, so a green Deploy run means the new
-revision is serving, not just that a deploy was asked for. That check asks the model nothing. The workflow
-**Live deployment smoke test** (`scripts/check_live_queries.py`) checks the revision the same way and then the
-model path: two live questions, no fallback allowed, figures compared with reference SQL. It is started by hand,
-and by itself only when the check or its workflow changes on `main`.
+**Automatic revision check.** After the deploy hook runs, [Deploy](.github/workflows/deploy.yml) polls the
+`commit` field in `/healthz` until Render serves the pushed commit or a later commit containing it.
+This step uses `--revision-only` and makes no model calls. The
+[17 December 2026 check](https://github.com/wenjun78/bicopilot/actions/runs/50082100514) verified commit `6f974b1`.
+
+**Separate live query check.** The [smoke test](.github/workflows/live-smoke.yml) runs manually or when its workflow
+or [script](scripts/check_live_queries.py) changes on `main`. By default it verifies the revision, then compares
+two live answers with reference SQL. It rejects fallback answers and requires at least one fresh response.
+The [14 December 2026 run](https://github.com/wenjun78/bicopilot/actions/runs/49319341065) matched both results
+with two fresh model responses.
 
 **What an error may say**: `src/bicopilot/disclosure.py` decides it, for three audiences.
 

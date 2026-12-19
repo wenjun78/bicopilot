@@ -44,14 +44,15 @@ kubectl -n bicopilot rollout restart deployment/bicopilot
 
 ## What the CI check proves
 
-`check.sh` fails the build unless all three hold:
+[`check.sh`](check.sh) verifies three things.
 
-1. the rollout finishes with 2 of 2 replicas ready;
-2. both replicas report `"cache":"redis"`, and a question answered by the first is a cache hit on the second;
-3. a client inside the cluster calls the Service about ten times a second while `kubectl rollout restart`
-   replaces both replicas, and not one request fails.
+1. Both API replicas become ready.
+2. Both report `"cache":"redis"`. The first replica answers a `/chat` request, and the second serves the same answer from the shared cache.
+3. A [probe pod](checks/probe-pod.yaml) calls `/healthz` through the Service roughly ten times a second before, during and after a rolling restart. The probe requires at least 100 requests and fails on any non-200 response, timeout or connection error.
 
-The run's annotations carry the measured numbers (requests sent and failed).
+In the [17 December 2026 CI run](https://github.com/wenjun78/bicopilot/actions/runs/50082100533/job/154405357602),
+all 558 health checks returned HTTP 200. The number of probes varies with rollout duration. The two `/chat`
+requests run separately before the restart, so this test leaves chat performance during a rollout unmeasured.
 
 ## Limits
 
